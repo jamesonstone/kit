@@ -218,7 +218,7 @@ func TestRunInit_CreatesAutoAssignWorkflowFromGlobalFallback(t *testing.T) {
 	content := readFile(t, filepath.Join(tempDir, autoAssignWorkflowPath))
 	for _, check := range []string{
 		"# Kit-managed auto-assignment workflow.",
-		"pull_request_target:",
+		"issues:",
 		"continue-on-error: true",
 		`"jamesonstone"`,
 	} {
@@ -226,7 +226,7 @@ func TestRunInit_CreatesAutoAssignWorkflowFromGlobalFallback(t *testing.T) {
 			t.Fatalf("expected auto-assign workflow to contain %q, got:\n%s", check, content)
 		}
 	}
-	if strings.Contains(content, "actions/checkout") {
+	if strings.Contains(content, "actions/checkout") || strings.Contains(content, "pull_request") {
 		t.Fatalf("auto-assign workflow must not check out PR code:\n%s", content)
 	}
 }

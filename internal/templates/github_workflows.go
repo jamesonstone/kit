@@ -6,24 +6,21 @@ import (
 )
 
 // BuildAutoAssignWorkflow returns the Kit-managed GitHub Actions workflow that
-// assigns newly opened or reopened issues and pull requests to the initiator
+// assigns newly opened or reopened issues to the initiator
 // and configured maintainers.
 func BuildAutoAssignWorkflow(assignees []string) string {
 	var builder strings.Builder
 	builder.WriteString(`# Kit-managed auto-assignment workflow.
 # Update github.default_assignees in .kit.yaml or $XDG_CONFIG_HOME/kit/.kit.yaml (default ~/.config/kit/.kit.yaml), then run kit reconcile.
-# Configured maintainers are always included; the issue or pull request initiator is added automatically.
+# Configured maintainers are always included; the issue initiator is added automatically.
 name: Auto assign
 
 on:
   issues:
     types: [opened, reopened]
-  pull_request_target:
-    types: [opened, reopened, ready_for_review]
 
 permissions:
   issues: write
-  pull-requests: read
 
 jobs:
   assign:
@@ -31,7 +28,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Assign issue or pull request
+      - name: Assign issue
         uses: actions/github-script@v9
         continue-on-error: true
         with:
@@ -48,7 +45,7 @@ jobs:
 		builder.WriteString("\n            ")
 	}
 	builder.WriteString(`];
-            const author = context.payload?.issue?.user?.login ?? context.payload?.pull_request?.user?.login ?? null;
+            const author = context.payload?.issue?.user?.login ?? null;
             const seen = new Set();
             const assignees = [];
             for (const login of [...configured, author]) {

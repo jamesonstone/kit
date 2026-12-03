@@ -12,6 +12,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/jamesonstone/kit/v3/internal/config"
+	"github.com/jamesonstone/kit/v3/internal/templates"
 )
 
 func TestRunHealthExplicitOptOutSkipsNetworkAndWrites(t *testing.T) {
@@ -66,6 +67,9 @@ func TestRunHealthReportsPendingChangesWithoutWriting(t *testing.T) {
 	projectRoot, _ := setupLifecycleTestProject(t)
 	writeInitScaffoldArtifacts(t, projectRoot)
 	setWorkingDirectory(t, projectRoot)
+	workflow := filepath.Join(projectRoot, autoAssignWorkflowPath)
+	legacy := strings.Replace(templates.BuildAutoAssignWorkflow(nil), "\npermissions:", "  pull_request_target:\n    types: [opened]\n\npermissions:", 1)
+	writeFile(t, workflow, legacy)
 	ruleset := registryRulesetForTest("sample-guardrails", []string{"git"})
 	stubRulesetRegistry(t, ruleset)
 	target := filepath.Join(projectRoot, rulesetTarget(ruleset.Slug))
@@ -84,13 +88,17 @@ func TestRunHealthReportsPendingChangesWithoutWriting(t *testing.T) {
 		if readFile(t, filepath.Join(projectRoot, config.ConfigFileName)) != configBefore {
 			t.Fatal("health changed .kit.yaml")
 		}
+		if readFile(t, workflow) != legacy {
+			t.Fatal("health rewrote legacy workflow")
+		}
 		var report healthReport
 		if err := json.Unmarshal([]byte(out.String()), &report); err != nil {
 			t.Fatalf("json.Unmarshal() error = %v", err)
 		}
-		if report.State != statusKitManagedStateRefreshAvailable || len(report.Files) == 0 || report.ProjectCheck != "passed" ||
-			!strings.Contains(strings.Join(report.NextActions, " "), "kit reconcile") {
-			t.Fatalf("report = %#v, want pending changes that point to kit reconcile", report)
+		if report.State != statusKitManagedStateAttentionNeeded || len(report.Files) == 0 || report.ProjectCheck != "passed" ||
+			!strings.Contains(strings.Join(report.NextActions, " "), "kit reconcile") ||
+			!strings.Contains(strings.Join(report.Notes, " "), "Legacy Auto assign uses pull_request_target") {
+			t.Fatalf("report = %#v, want a policy warning and pending changes that point to kit reconcile", report)
 		}
 	}
 }

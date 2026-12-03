@@ -169,3 +169,14 @@ repository).
 - **Rationale:** Initiator-plus-maintainer auto-assignment is a reusable
   delivery policy future agents need.
 - **Artifacts:** `docs/specs/0083-auto-assign-initiator/SPEC.md` (renumbered from duplicate `0077` in GH-219)
+
+## December 2026 policy compatibility (GH-314)
+
+GitHub's default public-repository Actions policy now blocks
+`pull_request_target` before jobs start. The earlier requirement to assign PRs
+through this trigger is superseded. The managed default assigns issues only;
+PR creation continues to assign the human explicitly through the normal
+delivery path. Do not change GitHub Actions policy or grant write tokens to
+fork workflows. Health identifies the stale managed file from local contents;
+it does not claim to have inspected effective GitHub policy. A targeted
+reconcile refreshes that file without replacing user-owned workflows.

@@ -132,7 +132,8 @@ func TestRunInitRefresh_KeepsNewerPinnedAutoAssignActionMajor(t *testing.T) {
 		t.Fatalf("expected template to pin actions/github-script@v9, got:\n%s", template)
 	}
 	bumped := strings.Replace(template, "actions/github-script@v9", "actions/github-script@v12", 1)
-	writeFile(t, filepath.Join(tempDir, autoAssignWorkflowPath), bumped)
+	legacy := strings.Replace(bumped, "\npermissions:", "  pull_request_target:\n    types: [opened, reopened, ready_for_review]\n\npermissions:", 1)
+	writeFile(t, filepath.Join(tempDir, autoAssignWorkflowPath), legacy)
 
 	withInitFlags(t, func() {
 		initRefresh = true
@@ -145,7 +146,7 @@ func TestRunInitRefresh_KeepsNewerPinnedAutoAssignActionMajor(t *testing.T) {
 	})
 
 	if content := readFile(t, filepath.Join(tempDir, autoAssignWorkflowPath)); content != bumped {
-		t.Fatalf("reconcile downgraded the newer pinned action major; got:\n%s", content)
+		t.Fatalf("reconcile did not remove the legacy trigger while preserving the newer action pin; got:\n%s", content)
 	}
 }
 
