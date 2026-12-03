@@ -12,8 +12,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  go:
+  lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v5
 
@@ -31,11 +32,35 @@ jobs:
             exit 1
           fi
 
-      - name: Vet
-        run: make vet
+      - name: Lint
+        uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.11
+
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
 
       - name: Test
-        run: make test
+        run: go test ./...
+
+  project-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
 
       - name: Build
         run: make build
@@ -44,8 +69,3 @@ jobs:
         env:
           KIT_USAGE_DISABLED: "1"
         run: ./bin/kit check --project
-
-      - name: Lint
-        uses: golangci/golangci-lint-action@v8
-        with:
-          version: v2.11

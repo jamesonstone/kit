@@ -32,6 +32,7 @@ read_policy_default: conditional
 - Add or update the narrowest tests that prove each behavior change. Keep tests deterministic; fix flakiness instead of retrying it away.
 - Before handoff, run the project's validation commands from `docs/references/testing.md` and keep that file current when commands change.
 - Projects with code on GitHub should run their code-level checks on every pull request. Do not silently downgrade an integration test to a mock because CI lacks a dependency.
+- Follow `ci-performance` when authoring, auditing, or optimizing CI workflows and test runner performance.
 
 ### Honest Results
 

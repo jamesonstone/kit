@@ -44,9 +44,24 @@ registry:
           installed_hash: sha256:930680753a24a14f699c8de86f92ac8f8580bd32f0239ec4dfc0050a034d6a1c
           state: managed
         - kind: ruleset
+          slug: ci-outage
+          path: docs/references/rules/ci-outage.md
+          installed_hash: sha256:9c581031c053606f07de71b463f5e4a08c25a76beef1e7fed10e3fbb71f005db
+          state: managed
+        - kind: ruleset
+          slug: ci-performance
+          path: docs/references/rules/ci-performance.md
+          installed_hash: sha256:1c3e10419d8e804ddd0a8e1e2e09737da16d231a6ef90904399830555a578fb0
+          state: managed
+        - kind: ruleset
           slug: constitution-curation
           path: docs/references/rules/constitution-curation.md
           installed_hash: sha256:d812f09552ecd5fdb253f26e5dd243721960a9cf43fd7629c553ec80823f45f9
+          state: managed
+        - kind: ruleset
+          slug: context-evidence
+          path: docs/references/rules/context-evidence.md
+          installed_hash: sha256:c9ff6e71ccd9d84a80decd3fdbad5e6967fa99700a94740fda89f7c567f626c9
           state: managed
         - kind: ruleset
           slug: cross-repository-program-coordination
@@ -81,7 +96,7 @@ registry:
         - kind: ruleset
           slug: github-pr-merge
           path: docs/references/rules/github-pr-merge.md
-          installed_hash: sha256:d488e4f2158b7aa2eac40992c009c93476f73e2b3cfa4709a2d6c3719939d023
+          installed_hash: sha256:67dc8a18311e32c38954c639b16d968e8bdd2f63151145201a1a3e971d88715c
           state: managed
         - kind: ruleset
           slug: infrastructure-change-approval
@@ -94,9 +109,24 @@ registry:
           installed_hash: sha256:c710688c0ec80b86dd2d7541da52465cf2a344e2ba501f902c005e9d6d1cf518
           state: managed
         - kind: ruleset
+          slug: local-runtime-lifecycle
+          path: docs/references/rules/local-runtime-lifecycle.md
+          installed_hash: sha256:78cf671384da7cdbfc45bc69583cfdb8d9a4095db520c0e9dacafc96faa6ca15
+          state: managed
+        - kind: ruleset
+          slug: mint-deployment-lifecycle
+          path: docs/references/rules/mint-deployment-lifecycle.md
+          installed_hash: sha256:28295ed2eed89f77ec92112e0b13b28dd51f18a63038fa8a4ce8f0a5f6480d20
+          state: managed
+        - kind: ruleset
           slug: readme-header-tagline
           path: docs/references/rules/readme-header-tagline.md
-          installed_hash: sha256:c62b97608a5406a3250dd9ca5fd17587498723896168101573373ec874155e64
+          installed_hash: sha256:8cb9285dddbb78d5bbdbbbc0ac1b50fe65c5ae8c2cb369e68c334788432b8094
+          state: managed
+        - kind: ruleset
+          slug: shell-environment
+          path: docs/references/rules/shell-environment.md
+          installed_hash: sha256:772daed95820d3bd0fc02ff325ce778f86fce8d02f973622a3985e4f954a5cc2
           state: managed
         - kind: ruleset
           slug: slack-read-only
@@ -111,7 +141,7 @@ registry:
         - kind: ruleset
           slug: testing-and-environment-validation
           path: docs/references/rules/testing-and-environment-validation.md
-          installed_hash: sha256:22e5f3647dbe7d5e940441b1fabaa17691a9f488200ee4e7a8ff94c56c78f09c
+          installed_hash: sha256:5077c2dbd4a4886914535e35987f7681d7c13df700b0b2ecb9734dbb38d56ae2
           state: managed
         - kind: ruleset
           slug: work-cleanup

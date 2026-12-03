@@ -10,13 +10,13 @@
 
 | Layer | Command | PR workflow or check | Required | Notes |
 | --- | --- | --- | --- | --- |
-| Formatting | `gofmt -l .` (must print nothing) | `CI / go` | yes | Fix with `make fmt` |
-| Static analysis | `make vet` and `make lint` (`golangci-lint run ./...`) | `CI / go` | yes | No repository `.golangci` config; defaults apply |
-| Unit and integration | `make test` (`go test -v ./...`) | `CI / go` | yes | Hermetic; tests use temp dirs, git fixtures, and stubbed registry/GitHub access |
-| Build | `make build` | `CI / go`, local `.githooks/pre-commit` | yes | Hook enabled with `make install-git-hooks` |
-| Release workflow contract | `go test ./internal/releaseworkflow` | included in `make test` | yes | Guards release scripts, workflows, and the v3 module path |
-| Mint scaffolding | `go test ./pkg/cli -run "Test.*Mint" -count=1` | included in `make test` | yes | release selection, renderer inputs, opt-in init/reconcile, preservation, dry-run and link handling |
-| Project check | `kit check --project` (includes the 300-line source audit from `.kit.yaml`) | `CI / go` | yes | Also verifies the managed contract block and rule documents |
+| Formatting | `gofmt -l .` (must print nothing) | `CI / lint` | yes | Fix with `make fmt` |
+| Static analysis | `make vet` (local) and `make lint` (`golangci-lint run ./...`) | `CI / lint` | yes | `golangci-lint` covers `govet`; no repository `.golangci` config, defaults apply |
+| Unit and integration | `go test ./...` (`make test` for verbose local runs) | `CI / test` | yes | Hermetic; tests use temp dirs, git fixtures, and stubbed registry/GitHub access |
+| Build | `make build` | `CI / project-check`, local `.githooks/pre-commit` | yes | Hook enabled with `make install-git-hooks` |
+| Release workflow contract | `go test ./internal/releaseworkflow` | included in `CI / test` | yes | Guards release scripts, workflows, and the v3 module path |
+| Mint scaffolding | `go test ./pkg/cli -run "Test.*Mint" -count=1` | included in `CI / test` | yes | release selection, renderer inputs, opt-in init/reconcile, preservation, dry-run and link handling |
+| Project check | `kit check --project` (includes the 300-line source audit and CI workflow hygiene checks) | `CI / project-check` | yes | Also verifies the managed contract block, rule documents, and `.github/workflows/` hygiene |
 
 For an upstream compatibility smoke test, build the Mint CLI from the current
 official release commit and pass its absolute path as `KIT_TEST_MINT`. Run
@@ -51,8 +51,16 @@ The default suite runs without a Mint executable.
 
 ## Automation And Fallbacks
 
-- `.github/workflows/ci.yml` runs formatting, vet, tests, build, lint, and `kit check --project` on every pull request
+- `.github/workflows/ci.yml` runs parallel `lint`, `test`, and `project-check` jobs on every pull request with `concurrency.cancel-in-progress: true` and `timeout-minutes: 10`
 - Release workflows rerun `make vet` and `make test` before tagging
+
+## CI Performance
+
+- Target PR wall-clock latency: p50 under 60s, p95 under 120s on `ubuntu-latest`
+- Parallelism and sharding: `lint`, `test`, and `project-check` run concurrently with no `needs:` edges; Go runs package tests in parallel natively
+- Caching and snapshots: shallow checkout (`fetch-depth: 1`) on all PR jobs; Go module and build caches restored via `actions/setup-go@v6` (`cache: true`) and linter cache via `golangci/golangci-lint-action@v8`
+- Runner sizing: standard GitHub-hosted `ubuntu-latest`; upgrade to larger or fast-boot runners only when measured execution time dominates startup latency
+- Scope rules: 100% of Go unit and integration tests run on every PR; `docs/references/rules/*.md` is embedded into the binary via `rules.go` and must never be path-ignored from `test` or `project-check`
 
 ## Known Gaps
 

@@ -48,6 +48,12 @@ func buildProjectInitPrompt(
 			"Add only applicable canonical targets (`dev`, `build`, `test`, `check`, `lint`, `fmt`, `clean`) as thin wrappers around repository-native commands, declared `.PHONY`, with no placeholder or guessed recipes",
 			"Run `make help` and each added target that is safe to execute",
 		)
+		doc.Paragraph("CI workflow (`.github/workflows/ci.yml`): when the repository has verified code-level checks, verify or scaffold a pull-request workflow following `docs/references/rules/ci-performance.md`.")
+		doc.BulletList(
+			"Set `concurrency` with `cancel-in-progress: true`, explicit `timeout-minutes` on every executable job, and shallow checkout (`fetch-depth: 1`) unless full history is required",
+			"Run independent checks as parallel jobs when each exceeds runner startup overhead, cache dependencies/build outputs, and never skip unit tests with predictive selection",
+			"Record verified commands, PR jobs, and CI latency targets in `docs/references/testing.md`",
+		)
 		changed, removed := initDeliveredFiles(snapshots...)
 		if len(changed) > 0 {
 			doc.Paragraph("Files `kit init` created or changed (deliver them with this work): " + strings.Join(changed, ", "))

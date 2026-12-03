@@ -78,6 +78,17 @@ var ruleInvariants = map[string][]string{
 		"they stay primary",
 		"Agents may drive any browser session the host exposes",
 		"never touch customer data",
+		"Follow `ci-performance`",
+	},
+	"ci-performance": {
+		"separate parallel jobs",
+		"Longest Processing Time",
+		"Default pull-request checkouts to shallow history",
+		"Isolate untrusted pull-request caches from trusted release and deployment caches",
+		"cancel-in-progress: true",
+		"explicit `timeout-minutes`",
+		"Never use predictive or speculative test selection to skip unit tests",
+		"Record target p50/p95 PR CI duration",
 	},
 	"agent-team-orchestration": {
 		"Delegated agents never create issues, branches, commits, pushes, pull requests, comments, or merges",

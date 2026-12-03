@@ -39,6 +39,7 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 		"pull_request_target:",
 		"issues: write",
 		"pull-requests: read",
+		"timeout-minutes: 5",
 		"continue-on-error: true",
 		`"jamesonstone"`,
 		`"octocat"`,
@@ -102,6 +103,21 @@ func TestBrainstormTemplateUsesReferenceProseSection(t *testing.T) {
 	for _, check := range checks {
 		if !strings.Contains(BrainstormArtifact, check) {
 			t.Fatalf("expected BrainstormArtifact to contain %q", check)
+		}
+	}
+}
+
+func TestTestingReferenceIncludesCIPerformanceBudget(t *testing.T) {
+	for _, check := range []string{
+		"## CI Performance",
+		"Target PR wall-clock latency:",
+		"Parallelism and sharding:",
+		"Caching and snapshots:",
+		"Runner sizing:",
+		"100% of unit tests",
+	} {
+		if !strings.Contains(TestingReference, check) {
+			t.Fatalf("expected TestingReference to contain %q", check)
 		}
 	}
 }

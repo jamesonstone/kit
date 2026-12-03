@@ -19,10 +19,11 @@ func renderMintReleasePipeline(defaultBranch string) []byte {
 		"concurrency": map[string]any{"group": "mint-release-${{ github.repository }}", "cancel-in-progress": false},
 		"jobs": map[string]any{
 			"publish": map[string]any{
-				"if":          "${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.deleted == false }}",
-				"runs-on":     "ubuntu-latest",
-				"permissions": map[string]string{"contents": "write"},
-				"steps":       steps,
+				"if":              "${{ github.event_name == 'push' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && github.event.deleted == false }}",
+				"runs-on":         "ubuntu-latest",
+				"timeout-minutes": 15,
+				"permissions":     map[string]string{"contents": "write"},
+				"steps":           steps,
 			},
 		},
 	}
