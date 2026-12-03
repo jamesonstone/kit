@@ -106,22 +106,51 @@ jobs:
             const eligible = new Map(users
               .filter(user => user.type === "User" && !user.login.toLowerCase().endsWith("[bot]"))
               .map(user => [user.login.toLowerCase(), user.login]));
+            const maintainers = configured.map(login => eligible.get(login.toLowerCase())).filter(Boolean);
             const owner = eligible.get(context.repo.owner.toLowerCase());
 
-            for (const pull of pulls) {
-              const candidates = [...configured, pull.user?.login]
-                .map(login => eligible.get(login?.toLowerCase()))
-                .filter(Boolean);
-              const assignees = [...new Set(candidates)].slice(0, 10);
-              if (assignees.length === 0 && owner) {
-                assignees.push(owner);
+            const eligibleAuthor = async (user, number) => {
+              if (user?.type !== "User" || user.login.toLowerCase().endsWith("[bot]")) {
+                return;
               }
-              if (assignees.length === 0) {
-                core.setFailed("PR #" + pull.number + " has no eligible assignee. Configure github.default_assignees and reconcile.");
-                continue;
+              const login = eligible.get(user.login.toLowerCase());
+              if (login) {
+                return login;
               }
-
               try {
+                // A fork author can be assignable only on their own PR.
+                await github.rest.issues.checkUserCanBeAssignedToIssue({
+                  ...context.repo,
+                  issue_number: number,
+                  assignee: user.login,
+                });
+                return user.login;
+              } catch (error) {
+                if (error.status !== 404) {
+                  throw error;
+                }
+              }
+            };
+
+            for (const pull of pulls) {
+              try {
+                const author = await eligibleAuthor(pull.user, pull.number);
+                const candidates = author ? [...maintainers, author] : maintainers;
+                const assignees = [...new Set(candidates)].slice(0, 10);
+                if (assignees.length === 0 && owner) {
+                  assignees.push(owner);
+                }
+                const { data: current } = await github.rest.pulls.get({
+                  ...context.repo,
+                  pull_number: pull.number,
+                });
+                if (current.state !== "open" || current.assignees?.length) {
+                  continue;
+                }
+                if (assignees.length === 0) {
+                  throw new Error("Configure an eligible human in github.default_assignees and reconcile.");
+                }
+
                 const { data } = await github.rest.issues.addAssignees({
                   ...context.repo,
                   issue_number: pull.number,
@@ -130,7 +159,7 @@ jobs:
                 if (!data.assignees?.length) {
                   throw new Error("GitHub returned no assignees.");
                 }
-                core.info("Assigned PR #" + pull.number + " to " + data.assignees.map(user => user.login).join(", "));
+                core.info("PR #" + pull.number + " assignees: " + data.assignees.map(user => user.login).join(", "));
               } catch (error) {
                 core.setFailed("PR #" + pull.number + " assignment failed: " + error.message);
               }
