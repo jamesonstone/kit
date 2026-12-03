@@ -112,7 +112,7 @@ The layout follows an 8px spacing scale (`{spacing.sm}`) with a 4px half-step (`
 Hierarchy comes from flat tonal contrast and 1px hairline dividers (`{colors.outline}`), not heavy drop shadows.
 
 - **Canvas:** Page backdrop sits on `{colors.surface-subtle}`.
-- **Containers:** Primary cards, tables, and inputs sit on `{colors.surface}` bounded by a crisp 1px `{colors.outline}` border.
+- **Containers:** Primary cards and tables sit on `{colors.surface}` bounded by a crisp 1px `{colors.outline}` border.
 - **Overlays:** Reserve a subtle shadow (`0 1px 2px rgba(0, 0, 0, 0.05)`) strictly for floating menus, popovers, or dialogs that overlap content.
 
 ## Shapes

@@ -16,7 +16,7 @@ registry:
         - kind: project-guidance
           slug: DESIGN.md
           path: DESIGN.md
-          installed_hash: sha256:926390893579d8c5ba26de7f00a229c162ed06e249c4e349d2cf51266f48081b
+          installed_hash: sha256:f0a23ce4d936bc6ce28b65b573cab5cf2dfb29457df723abdbc83e37a12a0b1c
           state: managed
         - kind: project-guidance
           slug: SECURITY.md
