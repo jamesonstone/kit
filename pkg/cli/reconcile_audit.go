@@ -71,6 +71,7 @@ func buildReconcileReport(projectRoot string, cfg *config.Config, feat *feature.
 		report.Findings = append(report.Findings, sourceAudit.Findings...)
 		report.Findings = append(report.Findings, auditDuplicateFeatureNumbers(cfg.SpecsPath(projectRoot), projectRoot, features)...)
 		report.Findings = append(report.Findings, auditInitScaffoldArtifacts(projectRoot)...)
+		report.Findings = append(report.Findings, auditCIWorkflows(projectRoot)...)
 		report.Findings = append(report.Findings, auditConstitution(projectRoot)...)
 		report.Findings = append(report.Findings, auditRulesets(projectRoot)...)
 		for i := range features {

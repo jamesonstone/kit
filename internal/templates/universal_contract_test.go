@@ -58,6 +58,7 @@ var criticalInvariants = map[string]string{
 	"ci outage window":          "for later in-scope merges while the outage lasts",
 	"ci outage route":           "offer a manual bypass under `ci-outage`",
 	"ci bypass local evidence":  "full local validation in `docs/references/testing.md` on the exact head being merged",
+	"ci performance route":      "`ci-performance.md`",
 }
 
 func TestUniversalContractCarriesCriticalInvariants(t *testing.T) {

@@ -52,6 +52,14 @@ const referencesTesting = `# Testing Reference
 - Map code-level checks to pull-request jobs and high-level suites to PR or post-deployment jobs when feasible
 - Document ordered operator commands when safe automation is unavailable
 
+## CI Performance
+
+- Target PR wall-clock latency: record p50 and p95 targets (for example, p50 < 60s)
+- Parallelism and sharding: document independent PR jobs, native parallel flags, and timing-based matrix sharding thresholds
+- Caching and snapshots: record checkout depth, dependency/build/lint cache keys, and any DB snapshot strategy
+- Runner sizing: record runner class, measured boot latency, and scaling tier
+- Scope rules: keep 100% of unit tests running on code changes; list any diff- or path-scoped non-unit checks
+
 ## Known Gaps
 
 - Record partial, blocked, skipped, and unavailable validation literally

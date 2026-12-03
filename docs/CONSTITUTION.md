@@ -83,7 +83,8 @@
 
 ### Testing and Source Size
 
-- Kit's validation commands live in `docs/references/testing.md`; pull-request CI runs formatting, vet, tests, build, lint, and `kit check --project`.
+- Kit's validation commands live in `docs/references/testing.md`; pull-request CI runs parallel `lint` (formatting and `golangci-lint`), `test`, and `project-check` (build and `kit check --project`) jobs with explicit `timeout-minutes`.
+- `kit check --project` enforces `.github/workflows/` hygiene: `concurrency.cancel-in-progress: true` on pull-request workflows and explicit `timeout-minutes` on executable jobs, plus non-blocking advisories for PR `fetch-depth: 0` and single-job sequential check stacking.
 - Handwritten Go source and test files stay at 300 physical lines or less (enforced by `kit check --project`).
 - Run formatting, vetting, complete Go tests, race tests, linting, binary builds, release packaging, security checks, self-host validation, and affected source-size audits for a major release.
 

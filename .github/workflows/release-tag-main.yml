@@ -19,6 +19,7 @@ jobs:
   prepare-release:
     if: github.actor != 'github-actions[bot]' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     outputs:
       next_tag: ${{ steps.select_tag.outputs.next_tag }}
       mode: ${{ steps.select_tag.outputs.mode }}
@@ -92,6 +93,7 @@ jobs:
     # workflow run, so this job publishes both newly created and reused tags.
     if: needs.prepare-release.outputs.next_tag != ''
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
