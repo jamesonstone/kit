@@ -90,9 +90,9 @@ func auditSingleWorkflow(path string, data []byte) []reconcileFinding {
 	var execJobs []execJob
 	if jobsNode != nil && jobsNode.Kind == yaml.MappingNode {
 		for i := 0; i+1 < len(jobsNode.Content); i += 2 {
-			jobNode := jobsNode.Content[i+1]
+			jobNode := resolveWorkflowAlias(jobsNode.Content[i+1])
 			// reusable workflow caller jobs forbid timeout-minutes in GitHub Actions.
-			if jobNode.Kind == yaml.MappingNode && workflowMapField(jobNode, "uses") == nil {
+			if jobNode != nil && jobNode.Kind == yaml.MappingNode && workflowMapField(jobNode, "uses") == nil {
 				execJobs = append(execJobs, execJob{name: jobsNode.Content[i].Value, node: jobNode})
 			}
 		}

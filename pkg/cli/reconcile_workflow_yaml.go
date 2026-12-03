@@ -20,7 +20,14 @@ var workflowSetupActionPrefixes = []string{
 
 func unwrapWorkflowDocument(node *yaml.Node) *yaml.Node {
 	if node != nil && node.Kind == yaml.DocumentNode && len(node.Content) == 1 {
-		return node.Content[0]
+		node = node.Content[0]
+	}
+	return resolveWorkflowAlias(node)
+}
+
+func resolveWorkflowAlias(node *yaml.Node) *yaml.Node {
+	for depth := 0; node != nil && node.Kind == yaml.AliasNode && node.Alias != nil && depth < 16; depth++ {
+		node = node.Alias
 	}
 	return node
 }
@@ -32,7 +39,7 @@ func workflowMapField(node *yaml.Node, key string) *yaml.Node {
 	}
 	for i := 0; i+1 < len(node.Content); i += 2 {
 		if node.Content[i].Value == key {
-			return node.Content[i+1]
+			return resolveWorkflowAlias(node.Content[i+1])
 		}
 	}
 	return nil
@@ -48,7 +55,8 @@ func workflowTriggersPullRequest(root *yaml.Node) bool {
 		return strings.TrimSpace(onNode.Value) == "pull_request"
 	case yaml.SequenceNode:
 		for _, item := range onNode.Content {
-			if item.Kind == yaml.ScalarNode && strings.TrimSpace(item.Value) == "pull_request" {
+			item = resolveWorkflowAlias(item)
+			if item != nil && item.Kind == yaml.ScalarNode && strings.TrimSpace(item.Value) == "pull_request" {
 				return true
 			}
 		}
@@ -72,7 +80,8 @@ func isClosedOnlyPullRequestTrigger(prNode *yaml.Node) bool {
 	}
 	if typesNode.Kind == yaml.SequenceNode && len(typesNode.Content) > 0 {
 		for _, item := range typesNode.Content {
-			if item.Kind != yaml.ScalarNode || strings.TrimSpace(item.Value) != "closed" {
+			item = resolveWorkflowAlias(item)
+			if item == nil || item.Kind != yaml.ScalarNode || strings.TrimSpace(item.Value) != "closed" {
 				return false
 			}
 		}
@@ -90,8 +99,8 @@ func workflowCancelsInProgress(root, jobsNode *yaml.Node) bool {
 	}
 	checked := 0
 	for i := 0; i+1 < len(jobsNode.Content); i += 2 {
-		jobNode := jobsNode.Content[i+1]
-		if jobNode.Kind != yaml.MappingNode {
+		jobNode := resolveWorkflowAlias(jobsNode.Content[i+1])
+		if jobNode == nil || jobNode.Kind != yaml.MappingNode {
 			continue
 		}
 		checked++
@@ -137,6 +146,7 @@ func jobUsesFullHistoryCheckout(jobNode *yaml.Node) bool {
 		return false
 	}
 	for _, step := range steps.Content {
+		step = resolveWorkflowAlias(step)
 		uses := workflowMapField(step, "uses")
 		if uses == nil || uses.Kind != yaml.ScalarNode {
 			continue
@@ -159,7 +169,8 @@ func countWorkflowCheckSteps(jobNode *yaml.Node) int {
 	}
 	count := 0
 	for _, step := range steps.Content {
-		if step.Kind != yaml.MappingNode {
+		step = resolveWorkflowAlias(step)
+		if step == nil || step.Kind != yaml.MappingNode {
 			continue
 		}
 		if uses := workflowMapField(step, "uses"); uses != nil && uses.Kind == yaml.ScalarNode {

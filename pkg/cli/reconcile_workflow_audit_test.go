@@ -23,10 +23,16 @@ concurrency:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    timeout-minutes: 1.5
+    timeout-minutes: &default_timeout 1.5
     steps:
       - uses: actions/checkout@v5
       - run: make lint
+  lint_alias:
+    runs-on: ubuntu-latest
+    timeout-minutes: *default_timeout
+    steps:
+      - uses: actions/checkout@v5
+      - run: make vet
   test:
     runs-on: ubuntu-latest
     timeout-minutes: ${{ inputs.timeout || 10 }}
@@ -79,11 +85,12 @@ func TestAuditCIWorkflowsBlocksMissingConcurrencyAndTimeout(t *testing.T) {
 	writeFile(t, filepath.Join(root, ".github", "workflows", "ci.yml"), `name: CI
 on: [pull_request]
 jobs:
-  build:
+  build: &no_timeout_job
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
       - run: make test
+  build_alias: *no_timeout_job
   zero_timeout:
     runs-on: ubuntu-latest
     timeout-minutes: 0
@@ -101,6 +108,7 @@ jobs:
 	for _, want := range []string{
 		"pull-request workflow is missing `concurrency.cancel-in-progress: true`",
 		"workflow job `build` has missing or non-positive `timeout-minutes`",
+		"workflow job `build_alias` has missing or non-positive `timeout-minutes`",
 		"workflow job `zero_timeout` has missing or non-positive `timeout-minutes`",
 		"workflow job `neg_timeout` has missing or non-positive `timeout-minutes`",
 	} {
