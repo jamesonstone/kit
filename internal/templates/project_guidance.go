@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"path/filepath"
+	"strings"
 )
 
 const DesignPath = "DESIGN.md"
@@ -50,7 +51,8 @@ func IsShippedProjectGuidance(path, content string) bool {
 	if !ok {
 		return false
 	}
-	if content == canonical {
+	content = strings.ReplaceAll(content, "\r\n", "\n")
+	if content == strings.ReplaceAll(canonical, "\r\n", "\n") {
 		return true
 	}
 	sum := sha256.Sum256([]byte(content))

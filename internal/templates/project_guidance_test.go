@@ -60,6 +60,9 @@ func TestIsShippedProjectGuidance(t *testing.T) {
 	if !IsShippedProjectGuidance(DesignPath, Design) {
 		t.Fatal("canonical DESIGN.md must be recognized as shipped")
 	}
+	if !IsShippedProjectGuidance(DesignPath, strings.ReplaceAll(Design, "\n", "\r\n")) {
+		t.Fatal("CRLF canonical DESIGN.md must be recognized as shipped")
+	}
 	if !IsShippedProjectGuidance(SecurityPath, Security) {
 		t.Fatal("canonical SECURITY.md must be recognized as shipped")
 	}

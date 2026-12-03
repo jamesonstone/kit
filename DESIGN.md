@@ -33,7 +33,7 @@ A monochrome paper-and-ink palette anchored by one disciplined accent color.
 - **Secondary (`{colors.secondary}`):** Muted graphite for captions, metadata, and secondary labels.
 - **Accent (`{colors.accent}`) / On-Accent (`{colors.on-accent}`):** Single cobalt blue reserved strictly for interactive focus rings, hover emphasis, links, and active controls.
 - **Surface (`{colors.surface}`) / Surface Subtle (`{colors.surface-subtle}`) / On-Surface (`{colors.on-surface}`):** Pure white containers set over a quiet neutral backdrop, carrying deep charcoal reading ink.
-- **Outline (`{colors.outline}`):** Hairline 1px borders and horizontal dividers.
+- **Outline (`{colors.outline}`):** Decorative hairline 1px dividers and card framing.
 - **Error (`{colors.error}`) / On-Error (`{colors.on-error}`):** Clear crimson reserved for destructive actions and validation errors, always paired with non-color cues.
 
 All foreground-background pairs meet or exceed WCAG 2.2 AA contrast (4.5:1 for normal text, 3:1 for large text and UI boundaries).
@@ -197,7 +197,7 @@ components:
 
 - **Buttons:** One `button-primary` per view for the main outcome; `button-secondary` for supporting actions; `button-destructive` paired with clear confirmation for irreversible operations.
 - **Cards:** White `{colors.surface}` panels framed by a 1px `{colors.outline}` border and `{spacing.md}` internal padding.
-- **Inputs:** Explicit visible label, `{colors.outline}` default border, visible `{colors.accent}` focus ring, and inline `{colors.error}` recovery text when invalid.
+- **Inputs:** Explicit visible label, `{colors.secondary}` default border (meeting WCAG 2.2 AA 3:1 UI boundary contrast), visible `{colors.accent}` focus ring, and inline `{colors.error}` recovery text when invalid.
 - **Badges and dividers:** `badge-muted` conveys non-interactive status or metadata (never styled as a clickable button); `divider` separates distinct sections with a 1px `{colors.outline}` rule.
 
 ## Do's and Don'ts

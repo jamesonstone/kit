@@ -27,21 +27,22 @@ func captureStdout(t *testing.T, function func()) string {
 		copyErr <- err
 	}()
 	os.Stdout = writer
-	writerClosed := false
+	copyDone := false
 	defer func() {
 		os.Stdout = original
-		if !writerClosed {
+		if !copyDone {
 			_ = writer.Close()
 			<-copyErr
 		}
 		_ = reader.Close()
 	}()
 	function()
-	writerClosed = true
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	if err := <-copyErr; err != nil {
+	err = <-copyErr
+	copyDone = true
+	if err != nil {
 		t.Fatal(err)
 	}
 	return output.String()
