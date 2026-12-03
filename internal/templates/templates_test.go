@@ -59,6 +59,7 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 		"github.rest.issues.checkUserCanBeAssignedToIssue",
 		"github.rest.pulls.get",
 		"github.event.repository.default_branch",
+		`context.ref !== "refs/heads/" + branch`,
 		"!data.assignees?.length",
 	} {
 		if !strings.Contains(content, check) {

@@ -89,6 +89,14 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
+            if (context.eventName === "workflow_dispatch") {
+              // Actions expressions compare branch names case-insensitively.
+              const branch = context.payload.repository?.default_branch;
+              if (!branch || context.ref !== "refs/heads/" + branch) {
+                return;
+              }
+            }
+
             const configured = ` + configured + `;
             const pulls = await github.paginate(
               github.rest.pulls.list,
