@@ -174,9 +174,30 @@ repository).
 
 GitHub's default public-repository Actions policy now blocks
 `pull_request_target` before jobs start. The earlier requirement to assign PRs
-through this trigger is superseded. The managed default assigns issues only;
-PR creation continues to assign the human explicitly through the normal
-delivery path. Do not change GitHub Actions policy or grant write tokens to
-fork workflows. Health identifies the stale managed file from local contents;
-it does not claim to have inspected effective GitHub policy. A targeted
-reconcile refreshes that file without replacing user-owned workflows.
+through this trigger is superseded. Issue events still assign issues. The
+default branch scans unassigned open PRs once an hour and on manual dispatch.
+It includes base-repository and fork PRs in public and private repositories
+because it queries the base repository directly. The job has
+`pull-requests: write` and uses only GitHub API metadata.
+
+For each unassigned PR, add eligible configured maintainers and the eligible
+human author. Use the repository owner as a fallback when that account is an
+eligible human. An organization repository needs an eligible configured human
+for PRs whose authors cannot be assigned. Preserve existing assignees and
+report failed writes and missing eligible assignees. The delivery path still
+assigns the human explicitly at PR creation.
+
+Keep the implementation within the repository under existing Actions policy.
+GitHub may delay or drop schedules and disables inactive public schedules after
+60 days. PRs that close between scans can be missed. Active schedules also
+consume runner minutes in private repositories. Manual dispatch can run a
+sweep on the default branch when the workflow is enabled.
+
+Health identifies the legacy trigger from the managed file. A targeted
+reconcile replaces it without replacing user-owned workflows.
+
+Targeted Go tests and a targeted reconcile verified generation, migration,
+and action pin preservation. A mock API run of the rendered scripts verified
+issue assignment, scans across pages, eligible-author and owner fallbacks,
+preservation of existing assignees, and reporting of failed or ignored writes.
+Live public and private assignment requires the updated default-branch workflow.

@@ -24,7 +24,7 @@ Creates:
   - .coderabbit.yaml review configuration file
   - .github/pull_request_template.md pull request template
   - .github/ISSUE_TEMPLATE/issue.md only with --issue-template
-  - .github/workflows/auto-assign.yml issue assignment workflow
+  - .github/workflows/auto-assign.yml issue and scheduled PR assignment workflow
   - README.md Kit-managed status badges and final Maintainers section
   - $XDG_CONFIG_HOME/kit/.kit.yaml global configuration file (default ~/.config/kit/.kit.yaml)
   - docs/CONSTITUTION.md

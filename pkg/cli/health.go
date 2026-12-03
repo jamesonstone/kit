@@ -115,7 +115,7 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 		if change.relativePath == autoAssignWorkflowPath &&
 			isKitManagedAutoAssignWorkflow(change.before) &&
 			strings.Contains(change.before, "\n  pull_request_target:") {
-			report.Notes = append(report.Notes, "Legacy Auto assign uses pull_request_target, which GitHub blocks by default on affected public repositories. Preview the issue-only replacement with kit reconcile --dry-run --file "+autoAssignWorkflowPath+".")
+			report.Notes = append(report.Notes, "Legacy Auto assign uses pull_request_target, which GitHub blocks by default on affected public repositories. Preview the scheduled PR assignment replacement with kit reconcile --dry-run --file "+autoAssignWorkflowPath+".")
 		}
 	}
 	if diffOutput {

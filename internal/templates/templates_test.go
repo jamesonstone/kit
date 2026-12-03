@@ -37,7 +37,11 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 	for _, check := range []string{
 		"# Kit-managed auto-assignment workflow.",
 		"issues:",
+		"schedule:",
+		"workflow_dispatch:",
+		"permissions: {}",
 		"issues: write",
+		"pull-requests: write",
 		"continue-on-error: true",
 		`"jamesonstone"`,
 		`"octocat"`,
@@ -47,13 +51,21 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 		"login.toLowerCase()",
 		"includes initiator",
 		"github.rest.issues.addAssignees",
+		"github.rest.pulls.list",
+		`state: "open"`,
+		"!pull.assignees?.length",
+		"github.rest.issues.listAssignees",
+		"github.event.repository.default_branch",
+		"!data.assignees?.length",
 	} {
 		if !strings.Contains(content, check) {
 			t.Fatalf("expected workflow to contain %q, got:\n%s", check, content)
 		}
 	}
-	if strings.Contains(content, "actions/checkout") || strings.Contains(content, "pull_request") {
-		t.Fatalf("auto-assign workflow must not check out pull request code:\n%s", content)
+	for _, forbidden := range []string{"actions/checkout", "pull_request:", "pull_request_target:"} {
+		if strings.Contains(content, forbidden) {
+			t.Fatalf("auto-assign workflow contains %q:\n%s", forbidden, content)
+		}
 	}
 }
 
