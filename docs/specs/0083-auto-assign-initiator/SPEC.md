@@ -174,9 +174,9 @@ repository).
 
 GitHub's default public-repository Actions policy now blocks
 `pull_request_target` before jobs start. The earlier requirement to assign PRs
-through this trigger is superseded. Issue events still assign issues. The
-default branch scans unassigned open PRs once an hour and on manual dispatch.
-It includes base-repository and fork PRs in public and private repositories
+through this trigger is superseded. Issue events still assign issues. Manual
+dispatch on the exact default branch scans unassigned open PRs. The scan
+includes base-repository and fork PRs in public and private repositories
 because it queries the base repository directly. The job has
 `pull-requests: write` and uses only GitHub API metadata.
 
@@ -190,10 +190,7 @@ failed writes and missing eligible assignees. The delivery path still assigns
 the human explicitly at PR creation.
 
 Keep the implementation within the repository under existing Actions policy.
-GitHub may delay or drop schedules and disables inactive public schedules after
-60 days. PRs that close between scans can be missed. Active schedules also
-consume runner minutes in private repositories. Manual dispatch can run a
-sweep on the default branch when the workflow is enabled.
+On-demand sweeps avoid recurring runner usage in downstream repositories.
 
 Health identifies the legacy trigger from the managed file. A targeted
 reconcile replaces it without replacing user-owned workflows.

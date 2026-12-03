@@ -6,19 +6,17 @@ import (
 )
 
 // BuildAutoAssignWorkflow returns the Kit-managed GitHub Actions workflow that
-// assigns issues on opening or reopening and sweeps unassigned open PRs.
+// assigns issues on opening or reopening and sweeps unassigned open PRs on demand.
 func BuildAutoAssignWorkflow(assignees []string) string {
 	configured := workflowAssigneeList(assignees)
 	return `# Kit-managed auto-assignment workflow.
 # Update github.default_assignees in .kit.yaml or $XDG_CONFIG_HOME/kit/.kit.yaml (default ~/.config/kit/.kit.yaml), then run kit reconcile.
-# Assign issues on open or reopen. Sweep unassigned open PRs on the default branch.
+# Assign issues on open or reopen. Manually sweep unassigned open PRs on the default branch.
 name: Auto assign
 
 on:
   issues:
     types: [opened, reopened]
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions: {}
@@ -73,9 +71,8 @@ jobs:
   assign-pull-requests:
     name: Assign unassigned open pull requests
     if: >-
-      github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' &&
-      github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+      github.event_name == 'workflow_dispatch' &&
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -89,12 +86,10 @@ jobs:
         uses: actions/github-script@v9
         with:
           script: |
-            if (context.eventName === "workflow_dispatch") {
-              // Actions expressions compare branch names case-insensitively.
-              const branch = context.payload.repository?.default_branch;
-              if (!branch || context.ref !== "refs/heads/" + branch) {
-                return;
-              }
+            // Actions expressions compare branch names case-insensitively.
+            const branch = context.payload.repository?.default_branch;
+            if (!branch || context.ref !== "refs/heads/" + branch) {
+              return;
             }
 
             const configured = ` + configured + `;

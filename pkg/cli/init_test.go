@@ -219,7 +219,6 @@ func TestRunInit_CreatesAutoAssignWorkflowFromGlobalFallback(t *testing.T) {
 	for _, check := range []string{
 		"# Kit-managed auto-assignment workflow.",
 		"issues:",
-		"schedule:",
 		"workflow_dispatch:",
 		"continue-on-error: true",
 		`"jamesonstone"`,

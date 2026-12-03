@@ -37,8 +37,8 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 	for _, check := range []string{
 		"# Kit-managed auto-assignment workflow.",
 		"issues:",
-		"schedule:",
 		"workflow_dispatch:",
+		"github.event_name == 'workflow_dispatch' &&",
 		"permissions: {}",
 		"issues: write",
 		"pull-requests: write",
@@ -66,7 +66,7 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 			t.Fatalf("expected workflow to contain %q, got:\n%s", check, content)
 		}
 	}
-	for _, forbidden := range []string{"actions/checkout", "pull_request:", "pull_request_target:"} {
+	for _, forbidden := range []string{"actions/checkout", "pull_request:", "pull_request_target:", "schedule:", "cron:"} {
 		if strings.Contains(content, forbidden) {
 			t.Fatalf("auto-assign workflow contains %q:\n%s", forbidden, content)
 		}

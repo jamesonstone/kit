@@ -129,7 +129,7 @@ func auditInitScaffoldArtifacts(projectRoot string) []reconcileFinding {
 		{relativePath: templates.SOPGuidePath, description: "SOP directory guide"},
 		{relativePath: codeRabbitConfigPath, description: "CodeRabbit review configuration"},
 		{relativePath: pullRequestTemplatePath, description: "GitHub pull request template"},
-		{relativePath: autoAssignWorkflowPath, description: "GitHub issue and scheduled PR assignment workflow"},
+		{relativePath: autoAssignWorkflowPath, description: "GitHub issue and manual PR assignment workflow"},
 	} {
 		absolutePath := filepath.Join(projectRoot, filepath.FromSlash(artifact.relativePath))
 		if document.Exists(absolutePath) {
