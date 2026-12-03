@@ -96,3 +96,19 @@ func TestCIPerformanceInstallsByDefaultAcrossGenerations(t *testing.T) {
 		})
 	}
 }
+
+func TestBuildProjectInitPromptIncludesCIPerformanceGuidance(t *testing.T) {
+	prompt := buildProjectInitPrompt("/tmp/repo", "/tmp/repo/docs/CONSTITUTION.md")
+	for _, want := range []string{
+		".github/workflows/ci.yml",
+		"docs/references/rules/ci-performance.md",
+		"cancel-in-progress: true",
+		"timeout-minutes",
+		"fetch-depth: 1",
+		"docs/references/testing.md",
+	} {
+		if !strings.Contains(prompt, want) {
+			t.Errorf("init prompt missing %q:\n%s", want, prompt)
+		}
+	}
+}

@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
 	"strings"
 
 	"gopkg.in/yaml.v3"
@@ -13,27 +12,26 @@ import (
 
 const serialPRStepAdvisoryThreshold = 4
 
-var workflowSetupActionPrefixes = []string{
-	"actions/checkout@", "actions/setup-", "actions/cache",
-	"actions/upload-artifact@", "actions/download-artifact@",
-	"docker/setup-", "docker/login-action@",
-	"aws-actions/configure-aws-credentials@",
-	"astral-sh/setup-uv@", "oven-sh/setup-bun@", "pnpm/action-setup@",
-	"ruby/setup-ruby@", "dtolnay/rust-toolchain@", "swatinem/rust-cache@",
-	"taiki-e/install-action@",
-}
-
 // auditCIWorkflows enforces baseline CI/CD performance hygiene on repository
 // GitHub Actions workflows under .github/workflows/.
 func auditCIWorkflows(projectRoot string) []reconcileFinding {
-	workflowsDir := filepath.Join(projectRoot, ".github", "workflows")
+	githubDir := filepath.Join(projectRoot, ".github")
+	if info, err := os.Lstat(githubDir); err != nil || !info.IsDir() {
+		return nil
+	}
+	workflowsDir := filepath.Join(githubDir, "workflows")
 	info, err := os.Lstat(workflowsDir)
-	if os.IsNotExist(err) || err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
+	if os.IsNotExist(err) || err != nil || !info.IsDir() {
 		return nil
 	}
 	entries, err := os.ReadDir(workflowsDir)
 	if err != nil {
-		return nil
+		return []reconcileFinding{newFinding(
+			reconcileSeverityError,
+			workflowsDir,
+			fmt.Sprintf("failed to list GitHub Actions workflows: %v", err),
+			"restore `.github/workflows/` readability and rerun `kit check --project`",
+		)}
 	}
 	var names []string
 	for _, entry := range entries {
@@ -50,7 +48,7 @@ func auditCIWorkflows(projectRoot string) []reconcileFinding {
 	for _, name := range names {
 		path := filepath.Join(workflowsDir, name)
 		fileInfo, statErr := os.Lstat(path)
-		if statErr != nil || !fileInfo.Mode().IsRegular() || fileInfo.Mode()&os.ModeSymlink != 0 {
+		if statErr != nil || !fileInfo.Mode().IsRegular() {
 			continue
 		}
 		data, readErr := os.ReadFile(path)
@@ -106,7 +104,7 @@ func auditSingleWorkflow(path string, data []byte) []reconcileFinding {
 			reconcileSeverityWarning,
 			path,
 			"pull-request workflow is missing `concurrency.cancel-in-progress: true`",
-			"add top-level `concurrency` with `cancel-in-progress: true` so superseded pull-request pushes stop wasting runners; see `docs/references/rules/ci-performance.md`",
+			"add top-level `concurrency` with a `group` and `cancel-in-progress: true` so superseded pull-request pushes stop wasting runners; see `docs/references/rules/ci-performance.md`",
 		))
 	}
 	for _, job := range execJobs {
@@ -114,8 +112,8 @@ func auditSingleWorkflow(path string, data []byte) []reconcileFinding {
 			findings = append(findings, newFinding(
 				reconcileSeverityWarning,
 				path,
-				fmt.Sprintf("workflow job `%s` is missing explicit `timeout-minutes`", job.name),
-				fmt.Sprintf("set `timeout-minutes` on job `%s` (for example, 5-15) to prevent multi-hour hangs; see `docs/references/rules/ci-performance.md`", job.name),
+				fmt.Sprintf("workflow job `%s` has missing or non-positive `timeout-minutes`", job.name),
+				fmt.Sprintf("set a positive `timeout-minutes` on job `%s` (for example, 5-15) to prevent multi-hour hangs; see `docs/references/rules/ci-performance.md`", job.name),
 			))
 		}
 		if isPR && jobUsesFullHistoryCheckout(job.node) {
@@ -142,144 +140,4 @@ func auditSingleWorkflow(path string, data []byte) []reconcileFinding {
 		}
 	}
 	return findings
-}
-
-func unwrapWorkflowDocument(node *yaml.Node) *yaml.Node {
-	if node != nil && node.Kind == yaml.DocumentNode && len(node.Content) == 1 {
-		return node.Content[0]
-	}
-	return node
-}
-
-func workflowMapField(node *yaml.Node, key string) *yaml.Node {
-	node = unwrapWorkflowDocument(node)
-	if node == nil || node.Kind != yaml.MappingNode {
-		return nil
-	}
-	for i := 0; i+1 < len(node.Content); i += 2 {
-		if node.Content[i].Value == key {
-			return node.Content[i+1]
-		}
-	}
-	return nil
-}
-
-func workflowTriggersPullRequest(root *yaml.Node) bool {
-	onNode := workflowMapField(root, "on")
-	if onNode == nil {
-		return false
-	}
-	switch onNode.Kind {
-	case yaml.ScalarNode:
-		return strings.TrimSpace(onNode.Value) == "pull_request"
-	case yaml.SequenceNode:
-		for _, item := range onNode.Content {
-			if item.Kind == yaml.ScalarNode && strings.TrimSpace(item.Value) == "pull_request" {
-				return true
-			}
-		}
-	case yaml.MappingNode:
-		return workflowMapField(onNode, "pull_request") != nil
-	}
-	return false
-}
-
-func workflowCancelsInProgress(root, jobsNode *yaml.Node) bool {
-	if nodeCancelsInProgress(workflowMapField(root, "concurrency")) {
-		return true
-	}
-	if jobsNode == nil || jobsNode.Kind != yaml.MappingNode || len(jobsNode.Content) == 0 {
-		return false
-	}
-	checked := 0
-	for i := 0; i+1 < len(jobsNode.Content); i += 2 {
-		jobNode := jobsNode.Content[i+1]
-		if jobNode.Kind != yaml.MappingNode || workflowMapField(jobNode, "uses") != nil {
-			continue
-		}
-		checked++
-		if !nodeCancelsInProgress(workflowMapField(jobNode, "concurrency")) {
-			return false
-		}
-	}
-	return checked > 0
-}
-
-func nodeCancelsInProgress(concurrencyNode *yaml.Node) bool {
-	if concurrencyNode == nil || concurrencyNode.Kind != yaml.MappingNode {
-		return false
-	}
-	cancel := workflowMapField(concurrencyNode, "cancel-in-progress")
-	if cancel == nil || cancel.Kind != yaml.ScalarNode {
-		return false
-	}
-	val := strings.TrimSpace(cancel.Value)
-	return strings.EqualFold(val, "true") || strings.Contains(val, "${{")
-}
-
-func jobHasPositiveTimeout(jobNode *yaml.Node) bool {
-	timeout := workflowMapField(jobNode, "timeout-minutes")
-	if timeout == nil || timeout.Kind != yaml.ScalarNode {
-		return false
-	}
-	val := strings.TrimSpace(timeout.Value)
-	if strings.Contains(val, "${{") {
-		return true
-	}
-	minutes, err := strconv.Atoi(val)
-	return err == nil && minutes > 0
-}
-
-func jobUsesFullHistoryCheckout(jobNode *yaml.Node) bool {
-	steps := workflowMapField(jobNode, "steps")
-	if steps == nil || steps.Kind != yaml.SequenceNode {
-		return false
-	}
-	for _, step := range steps.Content {
-		uses := workflowMapField(step, "uses")
-		if uses == nil || uses.Kind != yaml.ScalarNode {
-			continue
-		}
-		if !strings.HasPrefix(strings.ToLower(strings.TrimSpace(uses.Value)), "actions/checkout@") {
-			continue
-		}
-		depth := workflowMapField(workflowMapField(step, "with"), "fetch-depth")
-		if depth != nil && depth.Kind == yaml.ScalarNode && strings.TrimSpace(depth.Value) == "0" {
-			return true
-		}
-	}
-	return false
-}
-
-func countWorkflowCheckSteps(jobNode *yaml.Node) int {
-	steps := workflowMapField(jobNode, "steps")
-	if steps == nil || steps.Kind != yaml.SequenceNode {
-		return 0
-	}
-	count := 0
-	for _, step := range steps.Content {
-		if step.Kind != yaml.MappingNode {
-			continue
-		}
-		if uses := workflowMapField(step, "uses"); uses != nil && uses.Kind == yaml.ScalarNode {
-			if !isWorkflowSetupAction(uses.Value) {
-				count++
-			}
-			continue
-		}
-		if workflowMapField(step, "run") != nil {
-			count++
-		}
-	}
-	return count
-}
-
-func isWorkflowSetupAction(uses string) bool {
-	lower := strings.ToLower(strings.TrimSpace(uses))
-	for _, prefix := range workflowSetupActionPrefixes {
-		if strings.HasPrefix(lower, prefix) {
-			return true
-		}
-	}
-	return false
 }

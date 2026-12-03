@@ -2,7 +2,7 @@
 kit_metadata_version: 1
 artifact: "spec"
 workflow_version: 3
-phase: "complete"
+phase: "deliver"
 feature:
   id: "0108"
   slug: "ci-performance"
@@ -48,7 +48,7 @@ Kit GH-313. Inspired by Moab's subminute CI architecture (parallelism, caching, 
 
 ## DISCOVERIES
 
-not required
+Fresh-context review of commit `d8afac7` caught three workflow-audit edge cases before opening the PR: GitHub Actions accepts fractional `timeout-minutes` (fixed by parsing floats instead of integers), reusable workflow caller jobs (`uses:`) support job-level `concurrency` even though they forbid `timeout-minutes`, and PR teardown workflows scoped strictly to `pull_request: types: [closed]` should not be forced to cancel in-progress runs. Also hardened `.github` symlink checks and `ReadDir` error reporting.
 
 ## VALIDATION
 
