@@ -20,17 +20,29 @@ func captureStdout(t *testing.T, function func()) string {
 	if err != nil {
 		t.Fatal(err)
 	}
+	var output bytes.Buffer
+	copyErr := make(chan error, 1)
+	go func() {
+		_, err := io.Copy(&output, reader)
+		copyErr <- err
+	}()
 	os.Stdout = writer
-	defer func() { os.Stdout = original }()
+	copyDone := false
+	defer func() {
+		os.Stdout = original
+		if !copyDone {
+			_ = writer.Close()
+			<-copyErr
+		}
+		_ = reader.Close()
+	}()
 	function()
 	if err := writer.Close(); err != nil {
 		t.Fatal(err)
 	}
-	var output bytes.Buffer
-	if _, err := io.Copy(&output, reader); err != nil {
-		t.Fatal(err)
-	}
-	if err := reader.Close(); err != nil {
+	err = <-copyErr
+	copyDone = true
+	if err != nil {
 		t.Fatal(err)
 	}
 	return output.String()

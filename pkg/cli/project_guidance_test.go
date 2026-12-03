@@ -18,8 +18,10 @@ func TestInitProjectGuidance(t *testing.T) {
 			setupInitHome(t)
 			setWorkingDirectory(t, root)
 			custom := "# Private reporting\n\nUse the existing private channel; support the current release.\n"
+			customDesign := "---\nname: Custom Brand\n---\n\n## Overview\n\nProject-owned design system.\n"
 			if existing {
 				writeFile(t, filepath.Join(root, templates.SecurityPath), custom)
+				writeFile(t, filepath.Join(root, templates.DesignPath), customDesign)
 			}
 			withInitFlags(t, func() {
 				initOutputOnly = true
@@ -38,6 +40,9 @@ func TestInitProjectGuidance(t *testing.T) {
 				if existing && path == templates.SecurityPath {
 					want = custom
 				}
+				if existing && path == templates.DesignPath {
+					want = customDesign
+				}
 				if got := readFile(t, filepath.Join(root, path)); got != want {
 					t.Fatalf("%s was not preserved/scaffolded", path)
 				}
@@ -45,7 +50,7 @@ func TestInitProjectGuidance(t *testing.T) {
 				if !ok {
 					t.Fatalf("missing ownership for %s", path)
 				}
-				if existing && path == templates.SecurityPath {
+				if existing {
 					if state.State != registryArtifactStateLocalCustom {
 						t.Fatal(state)
 					}

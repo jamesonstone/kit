@@ -38,8 +38,10 @@ and retired states; the convention creates no command or execution engine.
 
 ## Design and security guidance
 
-`kit init` creates `DESIGN.md` for product design, interface quality, and usability,
-and `SECURITY.md` for security engineering and private vulnerability reporting.
+`kit init` creates `DESIGN.md` using the
+[`google-labs-code/design.md`](https://github.com/google-labs-code/design.md)
+format with a minimal, clean initial design system, and `SECURITY.md` for
+security engineering and private vulnerability reporting.
 The universal contract points agents to them only for relevant work. The
 Constitution retains project invariants; contextual rules retain procedures.
 These documents guide decisions; code and infrastructure enforce runtime controls.

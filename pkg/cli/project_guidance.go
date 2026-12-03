@@ -39,7 +39,7 @@ func currentGuidanceState(projectRoot string, artifact config.RegistryArtifact) 
 		return "unknown"
 	}
 	canonical, ok := templates.ProjectGuidance(artifact.Path)
-	if ok && (string(data) == canonical || kitWroteUnmodified(artifact, contentHash(string(data)))) {
+	if ok && (string(data) == canonical || kitWroteUnmodified(artifact, contentHash(string(data))) || templates.IsShippedProjectGuidance(artifact.Path, string(data))) {
 		return registryArtifactStateManaged
 	}
 	return registryArtifactStateLocalCustom
@@ -50,10 +50,10 @@ func currentGuidanceState(projectRoot string, artifact config.RegistryArtifact) 
 func planProjectGuidance(plan instructionFileWritePlan, existing string, force bool, cfg *config.Config) instructionFileWritePlan {
 	canonical, _ := templates.ProjectGuidance(filepath.ToSlash(plan.relativePath))
 	state, _ := cfg.RegistryArtifact(projectGuidanceKind, plan.relativePath)
-	if existing == canonical {
+	if strings.ReplaceAll(existing, "\r\n", "\n") == strings.ReplaceAll(canonical, "\r\n", "\n") {
 		return plan
 	}
-	if force || kitWroteUnmodified(state, contentHash(existing)) {
+	if force || kitWroteUnmodified(state, contentHash(existing)) || templates.IsShippedProjectGuidance(plan.relativePath, existing) {
 		plan.content = canonical
 		plan.result = instructionFileUpdated
 		return plan
@@ -69,9 +69,9 @@ func recordProjectGuidance(cfg *config.Config, path, content string) bool {
 	}
 	state, _ := cfg.RegistryArtifact(projectGuidanceKind, path)
 	next := config.RegistryArtifact{Kind: projectGuidanceKind, Slug: path, Path: path, State: registryArtifactStateLocalCustom}
-	if content == canonical {
+	if strings.ReplaceAll(content, "\r\n", "\n") == strings.ReplaceAll(canonical, "\r\n", "\n") {
 		next.State = registryArtifactStateManaged
-		next.InstalledHash = contentHash(content)
+		next.InstalledHash = contentHash(canonical)
 	}
 	if state.Kind == next.Kind && state.Slug == next.Slug && state.Path == next.Path && state.State == next.State && state.InstalledHash == next.InstalledHash && len(state.Sections) == 0 {
 		return false
