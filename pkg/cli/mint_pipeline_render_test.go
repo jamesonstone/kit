@@ -20,9 +20,10 @@ func TestMintReleasePipelineTrustAndPermissions(t *testing.T) {
 			Cancel bool   `yaml:"cancel-in-progress"`
 		} `yaml:"concurrency"`
 		Jobs map[string]struct {
-			If          string            `yaml:"if"`
-			Permissions map[string]string `yaml:"permissions"`
-			Steps       []struct {
+			If             string            `yaml:"if"`
+			TimeoutMinutes int               `yaml:"timeout-minutes"`
+			Permissions    map[string]string `yaml:"permissions"`
+			Steps          []struct {
 				Uses string            `yaml:"uses"`
 				With map[string]any    `yaml:"with"`
 				Env  map[string]string `yaml:"env"`
@@ -42,6 +43,9 @@ func TestMintReleasePipelineTrustAndPermissions(t *testing.T) {
 		t.Fatal("expected exactly one publisher")
 	}
 	j := w.Jobs["publish"]
+	if j.TimeoutMinutes != 15 {
+		t.Fatalf("publisher timeout-minutes = %d, want 15", j.TimeoutMinutes)
+	}
 	if !stdreflect.DeepEqual(j.Permissions, map[string]string{"contents": "write"}) {
 		t.Fatalf("publisher permissions: %+v", j.Permissions)
 	}

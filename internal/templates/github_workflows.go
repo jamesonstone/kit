@@ -29,6 +29,7 @@ jobs:
   assign:
     name: Assign initiator and configured maintainers
     runs-on: ubuntu-latest
+    timeout-minutes: 5
 
     steps:
       - name: Assign issue or pull request
