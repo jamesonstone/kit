@@ -39,7 +39,7 @@ func currentGuidanceState(projectRoot string, artifact config.RegistryArtifact) 
 		return "unknown"
 	}
 	canonical, ok := templates.ProjectGuidance(artifact.Path)
-	if ok && (string(data) == canonical || kitWroteUnmodified(artifact, contentHash(string(data)))) {
+	if ok && (string(data) == canonical || kitWroteUnmodified(artifact, contentHash(string(data))) || templates.IsShippedProjectGuidance(artifact.Path, string(data))) {
 		return registryArtifactStateManaged
 	}
 	return registryArtifactStateLocalCustom
@@ -53,7 +53,7 @@ func planProjectGuidance(plan instructionFileWritePlan, existing string, force b
 	if existing == canonical {
 		return plan
 	}
-	if force || kitWroteUnmodified(state, contentHash(existing)) {
+	if force || kitWroteUnmodified(state, contentHash(existing)) || templates.IsShippedProjectGuidance(plan.relativePath, existing) {
 		plan.content = canonical
 		plan.result = instructionFileUpdated
 		return plan

@@ -87,9 +87,11 @@ own tools, delegation, and command help.
 
 ### Design and security document lifecycle
 
-`kit init` scaffolds canonical `DESIGN.md` and `SECURITY.md` without replacing
-existing policies. `kit reconcile` adds missing documents, updates unchanged
-Kit defaults, and preserves edited documents as project-owned. The existing
+`kit init` scaffolds canonical `DESIGN.md` (a minimal, clean initial design in
+the [`google-labs-code/design.md`](https://github.com/google-labs-code/design.md)
+format) and `SECURITY.md` without replacing existing policies. `kit reconcile`
+adds missing documents, updates unchanged Kit defaults, and preserves edited
+documents as project-owned. The existing
 `.kit.yaml` artifact registry supplies installed-hash evidence. Use
 `kit reconcile --dry-run --diff --file SECURITY.md` to preview, including any
 ownership metadata change. Customized documents require explicit
