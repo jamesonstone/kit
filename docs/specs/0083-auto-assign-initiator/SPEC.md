@@ -169,3 +169,34 @@ repository).
 - **Rationale:** Initiator-plus-maintainer auto-assignment is a reusable
   delivery policy future agents need.
 - **Artifacts:** `docs/specs/0083-auto-assign-initiator/SPEC.md` (renumbered from duplicate `0077` in GH-219)
+
+## December 2026 policy compatibility (GH-314)
+
+GitHub's default public-repository Actions policy now blocks
+`pull_request_target` before jobs start. The earlier requirement to assign PRs
+through this trigger is superseded. Issue events still assign issues. Manual
+dispatch on the exact default branch scans unassigned open PRs. The scan
+includes base-repository and fork PRs in public and private repositories
+because it queries the base repository directly. The job has
+`pull-requests: write` and uses only GitHub API metadata.
+
+For each unassigned PR, add eligible configured maintainers and the eligible
+human author. Check eligibility on the individual PR when the author is
+absent from the repository assignee list. Use the repository owner as a
+fallback when that account is an eligible human. An organization repository
+needs an eligible configured human for PRs whose authors cannot be assigned.
+Recheck each PR before writing and preserve existing assignees. Report
+failed writes and missing eligible assignees. The delivery path still assigns
+the human explicitly at PR creation.
+
+Keep the implementation within the repository under existing Actions policy.
+On-demand sweeps avoid recurring runner usage in downstream repositories.
+
+Health identifies the legacy trigger from the managed file. A targeted
+reconcile replaces it without replacing user-owned workflows.
+
+Targeted Go tests and a targeted reconcile verified generation, migration,
+and action pin preservation. A mock API run of the rendered scripts verified
+issue assignment, scans across pages, PR-scoped author eligibility, owner
+fallback, preservation of existing assignees, and reporting of failed or ignored writes.
+Live public and private assignment requires the updated default-branch workflow.

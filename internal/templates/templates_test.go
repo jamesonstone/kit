@@ -36,27 +36,40 @@ func TestBuildAutoAssignWorkflowRendersSafeGitHubActionsWorkflow(t *testing.T) {
 
 	for _, check := range []string{
 		"# Kit-managed auto-assignment workflow.",
-		"pull_request_target:",
+		"issues:",
+		"workflow_dispatch:",
+		"github.event_name == 'workflow_dispatch' &&",
+		"permissions: {}",
 		"issues: write",
-		"pull-requests: read",
+		"pull-requests: write",
 		"timeout-minutes: 5",
 		"continue-on-error: true",
 		`"jamesonstone"`,
 		`"octocat"`,
 		"const configured = [",
 		"context.payload?.issue?.user?.login",
-		"context.payload?.pull_request?.user?.login",
 		`key.endsWith("[bot]")`,
 		"login.toLowerCase()",
 		"includes initiator",
 		"github.rest.issues.addAssignees",
+		"github.rest.pulls.list",
+		`state: "open"`,
+		"!pull.assignees?.length",
+		"github.rest.issues.listAssignees",
+		"github.rest.issues.checkUserCanBeAssignedToIssue",
+		"github.rest.pulls.get",
+		"github.event.repository.default_branch",
+		`context.ref !== "refs/heads/" + branch`,
+		"!data.assignees?.length",
 	} {
 		if !strings.Contains(content, check) {
 			t.Fatalf("expected workflow to contain %q, got:\n%s", check, content)
 		}
 	}
-	if strings.Contains(content, "actions/checkout") {
-		t.Fatalf("auto-assign workflow must not check out pull request code:\n%s", content)
+	for _, forbidden := range []string{"actions/checkout", "pull_request:", "pull_request_target:", "schedule:", "cron:"} {
+		if strings.Contains(content, forbidden) {
+			t.Fatalf("auto-assign workflow contains %q:\n%s", forbidden, content)
+		}
 	}
 }
 

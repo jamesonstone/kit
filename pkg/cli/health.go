@@ -111,6 +111,13 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 	}
 	report.Files = managedFileDeliverySnapshotFromInitRefresh(projectRoot, actionable)
 	report.Notes = append(report.Notes, plan.notes...)
+	for _, change := range actionable {
+		if change.relativePath == autoAssignWorkflowPath &&
+			isKitManagedAutoAssignWorkflow(change.before) &&
+			strings.Contains(change.before, "\n  pull_request_target:") {
+			report.Notes = append(report.Notes, "Legacy Auto assign uses pull_request_target, which GitHub blocks by default on affected public repositories. Preview the manual PR assignment replacement with kit reconcile --dry-run --file "+autoAssignWorkflowPath+".")
+		}
+	}
 	if diffOutput {
 		if diff := renderInitRefreshDiff(actionable); strings.TrimSpace(diff) != "" {
 			if _, err := fmt.Fprint(cmd.OutOrStdout(), diff); err != nil {
