@@ -98,3 +98,16 @@ func TestReconcilePreservesEditedPriorShippedDesign(t *testing.T) {
 		t.Fatal("reconcile overwrote customized prior DESIGN.md")
 	}
 }
+
+func TestProjectGuidanceAuditAcceptsCRLFCanonicalDesign(t *testing.T) {
+	root := setupCoherentProjectForCheck(t)
+	cfg, err := config.Load(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	crlf := strings.ReplaceAll(templates.Design, "\n", "\r\n")
+	writeFile(t, filepath.Join(root, templates.DesignPath), crlf)
+	if findings := auditProjectGuidance(root, cfg); len(findings) != 0 {
+		t.Fatalf("expected no findings for CRLF canonical DESIGN.md, got: %+v", findings)
+	}
+}
