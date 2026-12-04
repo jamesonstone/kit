@@ -19,12 +19,6 @@ Precedence: `docs/CONSTITUTION.md`, then this contract and contextual rules, the
 - Never stage secrets or `.env` files, and never print secret values.
 - When work completes, stops, or is superseded, apply `work-cleanup` quietly: remove only what clear evidence shows a remote can restore, keep everything else, and never ask the human to approve a cleanup.
 
-## Work ledger
-
-Track longer-running work, anything the repository owner names, or anything you recommend tracking (with the owner's OK) in the repository's configured work ledger. Before you ping the owner about a task, find its item; if it's done or owned by another agent, don't ping. Create the item if it is missing. After you act, update the item's owner label, status (Active / In review / Done), and a one-line note. Tag it with your own agent label (`agent:<you>`). If you hand work to another agent, relabel the item and add a note. The ledger holds the current state.
-
-Use `$XDG_CONFIG_HOME/kit/.kit.yaml` as the global config when `XDG_CONFIG_HOME` is absolute and nonempty. Otherwise use `~/.config/kit/.kit.yaml`. Global and repository `.kit.yaml` share one schema. Repository keys override global defaults. Resolve `work_ledger` using the example and lifecycle in `delivery.md`. If the effective settings, including legacy global fallbacks, have no provider or set it to `none`, this rule is a no-op. Keep personal defaults in the global file.
-
 ## Authorship
 
 - Only the human user is author, committer, and assignee. Never add agent co-author trailers, "generated with" credits, or bot identities to commits, issues, pull requests, or comments. Assign every created or reused issue and pull request to the human, for example with `--assignee @me` after confirming the authenticated `gh` account is the human's. Stop if the git identity is not the human's.
@@ -81,6 +75,7 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 - Designing deletion or deleting persistent state: `deletion-safety.md`.
 - Infrastructure mutations or deployments: `infrastructure-change-approval.md`; AWS work: `aws-agent-toolkit-guidance.md`.
 - Any Slack write, or investigating a Slack link: `slack-read-only.md`.
+- The effective `work_ledger` sets a provider and you start, track, hand off, or ping the owner about work: `delivery.md` (Work ledger). Repository keys override global defaults from `$XDG_CONFIG_HOME/kit/.kit.yaml` or `~/.config/kit/.kit.yaml`.
 - Delegating to subagents: `agent-team-orchestration.md`.
 - Plans spanning repositories with dependent deliverables or staged activation: `cross-repository-program-coordination.md`.
 - The user explicitly declares a real deadline: `deadline-mode.md`.
