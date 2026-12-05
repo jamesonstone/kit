@@ -121,23 +121,6 @@ func TestEmbeddedRulesOmitOwnerLedger(t *testing.T) {
 	}
 }
 
-func TestContractRoutesWorkLedgerToDelivery(t *testing.T) {
-	for _, marker := range []string{"work_ledger", "$XDG_CONFIG_HOME/kit/.kit.yaml", "~/.config/kit/.kit.yaml", "delivery.md", "Repository keys override global defaults"} {
-		if !strings.Contains(universalContractBody, marker) {
-			t.Errorf("contract missing %q", marker)
-		}
-	}
-}
-
-// The ledger is off unless configured, so its lifecycle lives only in delivery.
-func TestContractKeepsWorkLedgerConditional(t *testing.T) {
-	for _, marker := range []string{"## Work ledger", "Before you ping the owner about a task"} {
-		if strings.Contains(universalContractBody, marker) {
-			t.Errorf("contract restates conditional ledger guidance %q", marker)
-		}
-	}
-}
-
 func TestNoCommittedFileNamesPlaneHost(t *testing.T) {
 	root := filepath.Join("..", "..")
 	out, err := exec.Command("git", "-C", root, "ls-files", "-z").Output()

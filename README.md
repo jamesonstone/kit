@@ -246,9 +246,10 @@ Keep the footer when squashing. Existing GitHub references remain supported.
 Mint reads explicit links offline; bare Linear identifiers cannot resolve a URL.
 Review committed text and link visibility before publication.
 
-## Work ledger
+## Work Ledger configuration
 
-`work_ledger` is optional. When it is omitted, Kit does not sync a work ledger.
+Kit accepts existing `work_ledger` configuration for compatibility.
+Kit no longer generates agent instructions or syncs items for that setting.
 
 [Plane](https://plane.so) is the only supported provider. `linear`, `jira`, and
 `notion` are reserved and fail validation for now. Open an issue at

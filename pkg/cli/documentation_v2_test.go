@@ -18,7 +18,7 @@ func TestReadmeDocumentsCurrentSurface(t *testing.T) {
 		"never records command arguments",
 		"365 days",
 		"16 MiB total",
-		"## Work ledger",
+		"## Work Ledger configuration",
 		"https://plane.so",
 		"https://github.com/jamesonstone/kit/issues",
 		"`$XDG_CONFIG_HOME/kit/.kit.yaml`",

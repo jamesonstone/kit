@@ -42,20 +42,6 @@ read_policy_default: conditional
 - Keep lifecycle intent equal: record progress and PR links on the selected ticket; mark it completed only after observing a satisfying merge. Use the team's verified workflow states for Linear, not guessed state names or GitHub closing keywords. Abandoned/superseded work gets a reason and replacement link, with the appropriate verified canceled state. No automatic state transition is implied by opening a PR.
 - Linear identifiers and URLs can reveal private metadata. Publish only commit/PR text approved for the repository's visibility; do not copy private ticket descriptions into public release notes. Mint preserves explicit issue links offline and does not fetch private content.
 
-### Work ledger hook
-
-- Load global Kit configuration from `$XDG_CONFIG_HOME/kit/.kit.yaml` when `XDG_CONFIG_HOME` is absolute and nonempty. Otherwise use `~/.config/kit/.kit.yaml`. Read unset global keys from `~/.kit/.kit.yaml`, then from `~/.config/kit/.kit.yaml` if that path differs from the canonical file. The user files are optional and are never committed. A missing user file changes nothing. The repository `.kit.yaml` uses the same schema and overrides the user file key by key. Mappings merge. A repository scalar, list, or explicit null replaces the global value at that key. Keep global values out of repository config and generated ledger notes. Keep secrets out of both scopes.
-- Resolve `work_ledger` from that merged configuration. The keys are the same in both files: `provider`, `owner_label`, `plane.workspace`, `plane.project`, `plane.name`, `plane.states.active`, `plane.states.in_review`, and `plane.states.done`. An omitted `work_ledger`, an omitted `provider`, or `provider: none` is off. This hook does not change the selected issue provider.
-- `work_ledger.provider` selects a swappable adapter. `plane` is implemented. `linear`, `jira`, and `notion` are reserved so a later adapter can use the same key; do not invent their calls. Any other provider is a blocker.
-- Kit stores no ledger credentials, adds no ledger SDK, and does not call the ledger API. The native agent performs the adapter's steps through its already-authorized connector (for Plane, the Plane MCP). If that connector is missing, report the skipped ledger write and continue the ticket. Do not install a connector, configure credentials, broaden access, or put secrets in the repository.
-- A `plane` adapter requires `work_ledger.plane.workspace` (URL slug) and `work_ledger.plane.project` (project identifier). Optional `work_ledger.plane.name` is the project title. Optional `work_ledger.owner_label` is the acting agent's label. State names come from `work_ledger.plane.states.active`, `in_review`, and `done`. Omitted state names mean `Active`, `In review`, and `Done`. Verify those states on the project before writing. The repository owner supplies the workspace, project, and label. Examples use placeholders such as `<workspace>` and `<project>`. Do not invent a person, workspace, project, URL, or bot label.
-- Kit writes a work-ledger note into the agent contract only when the repository `.kit.yaml` sets `work_ledger.provider` and contains a complete target. It uses only repository values. A user-local target stays out of the repository.
-- At ticket start, when no pull request is open: find the ledger item that already links this issue. If none, create one titled as the issue. Link the issue on that returned item, set the configured active state (default `Active`), and apply `work_ledger.owner_label` when it is set.
-- At ticket start, when a pull request for this issue is already open, including a repair of that pull request: find or create the item, link the issue and the pull request, and set the configured in-review state (default `In review`). Do not move that item back to the active state.
-- When the pull request opens: find the item that links this issue, link the pull request, and set the configured in-review state (default `In review`). Do not create a second item.
-- When that pull request merges: find the item that links this issue and set the configured done state (default `Done`). Do not create a second item. Do not set the done state for an unmerged or closed-unmerged request.
-- A failed search is not an empty project. After an uncertain write, read the item back before creating another. Never invent an identifier. Ledger errors stop the ledger action and are reported as denied, pending, or uncertain. They do not by themselves stop the ticket.
-
 ### Lane
 
 - Default to a new lane without asking: reuse one strongly matching open issue or create one assigned to the human, then use branch `<issue-id>` in worktree `~/worktrees/<owner>/<repository>/<issue-id>`, and deliver through one ready pull request.
@@ -104,21 +90,6 @@ read_policy_default: conditional
 ### Recovery
 
 - Diagnose failures from current evidence and recover without destructive commands. Missing credentials, an unexpected identity, or an ambiguous target is a blocker: report the smallest input needed.
-
-## Work ledger
-
-Track longer-running work, anything the repository owner names, or anything you recommend tracking (with the owner's OK) in the repository's configured work ledger. Before you ping the owner about a task, find its item; if it's done or owned by another agent, don't ping. Create the item if it is missing. After you act, update the item's owner label, status (Active / In review / Done), and a one-line note. Tag it with your own agent label (`agent:<you>`). If you hand work to another agent, relabel the item and add a note. The ledger holds the current state.
-
-Use the same schema in global and repository `.kit.yaml` files. Repository keys override global defaults. If the effective settings, including legacy global fallbacks, have no provider or set it to `none`, this rule is a no-op. Use the work ledger hook above to resolve the effective settings.
-
-```yaml
-work_ledger:
-  provider: plane
-  owner_label: <owner-label>
-  plane:
-    workspace: <workspace>
-    project: <project>
-```
 
 ## Examples
 
