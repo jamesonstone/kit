@@ -80,7 +80,6 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 - Designing deletion or deleting persistent state: `deletion-safety.md`.
 - Infrastructure mutations or deployments: `infrastructure-change-approval.md`; AWS work: `aws-agent-toolkit-guidance.md`.
 - Any Slack write, or investigating a Slack link: `slack-read-only.md`.
-- The effective `work_ledger` sets a provider and you start, track, hand off, or ping the owner about work: `delivery.md` (Work ledger). Repository keys override global defaults from `$XDG_CONFIG_HOME/kit/.kit.yaml` or `~/.config/kit/.kit.yaml`.
 - Delegating to subagents: `agent-team-orchestration.md`.
 - Plans spanning repositories with dependent deliverables or staged activation: `cross-repository-program-coordination.md`.
 - The user explicitly declares a real deadline: `deadline-mode.md`.

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,101 +11,57 @@ import (
 	"github.com/jamesonstone/kit/v3/internal/templates"
 )
 
-// Ledger writes are native agent actions. This pins the shipped instructions.
-func TestEmbeddedWorkLedgerHook(t *testing.T) {
+func TestAgentInstructionsOmitWorkLedger(t *testing.T) {
 	registry, err := embeddedRulesetRegistry(context.Background())
 	if err != nil {
 		t.Fatal(err)
 	}
-	var delivery, cleanup string
+	documents := map[string]string{"contract": templates.UniversalContractBlock()}
 	for _, rule := range registry {
-		switch rule.Slug {
-		case "delivery":
-			delivery = rule.Content
-		case "work-cleanup":
-			cleanup = rule.Content
+		if rule.Slug == "delivery" || rule.Slug == "work-cleanup" {
+			documents[rule.Slug] = rule.Content
 		}
 	}
-	for _, marker := range []string{
-		"### Work ledger hook",
-		"`$XDG_CONFIG_HOME/kit/.kit.yaml`",
-		"overrides the user file key by key",
-		"A missing user file changes nothing",
-		"never committed",
-		"`plane.states.in_review`",
-		"`plane` is implemented",
-		"`linear`, `jira`, and `notion` are reserved",
-		"does not call the ledger API",
-		"Plane MCP",
-		"work_ledger.plane.workspace",
-		"work_ledger.plane.project",
-		"work_ledger.owner_label",
-		"`<workspace>`",
-		"`<project>`",
-		"The repository owner supplies",
-		"only when the repository `.kit.yaml` sets `work_ledger.provider`",
-		"configured active state (default `Active`)",
-		"configured in-review state (default `In review`)",
-		"Do not move that item back to the active state",
-		"configured done state (default `Done`)",
-		"A failed search is not an empty project",
-		"do not by themselves stop the ticket",
-	} {
-		if !strings.Contains(delivery, marker) {
-			t.Errorf("embedded delivery missing %q", marker)
-		}
+	if len(documents) != 3 {
+		t.Fatal("delivery and work-cleanup rules must be embedded")
 	}
-	if !strings.Contains(cleanup, "A configured `work_ledger` follows `delivery` after a satisfying merge and sets Done.") {
-		t.Fatal("work-cleanup does not route a configured ledger to Done")
-	}
-	contract := templates.UniversalContractBlock()
-	if strings.Contains(contract, "BEGIN KIT-MANAGED WORK LEDGER") {
-		t.Fatal("unconfigured contract emitted a work ledger note")
-	}
-	generated := []string{delivery, cleanup, contract}
-	for _, path := range []string{"AGENTS.md", "CLAUDE.md", ".github/copilot-instructions.md"} {
-		data, err := os.ReadFile(filepath.Join("..", "..", filepath.FromSlash(path)))
-		if err != nil {
-			t.Fatal(err)
-		}
-		generated = append(generated, string(data))
-	}
-	needle := "app.plane." + "so"
-	for _, bad := range []string{"Jameson", "reasoning-machines", needle} {
-		for _, text := range generated {
-			if strings.Contains(text, bad) {
-				t.Errorf("generated ledger guidance contains %q", bad)
+	for name, content := range documents {
+		for _, retired := range []string{"work_ledger", "work ledger", "Plane MCP"} {
+			if strings.Contains(strings.ToLower(content), strings.ToLower(retired)) {
+				t.Errorf("%s contains retired Work Ledger guidance %q", name, retired)
 			}
 		}
-	}
-	root := filepath.Join("..", "..")
-	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
-		if walkErr != nil {
-			return walkErr
-		}
-		if entry.IsDir() {
-			switch entry.Name() {
-			case ".git", "bin", "tmp":
-				return filepath.SkipDir
-			}
-			return nil
-		}
-		data, readErr := os.ReadFile(path)
-		if readErr != nil {
-			return readErr
-		}
-		if strings.Contains(string(data), needle) {
-			t.Errorf("%s contains a Plane URL", path)
-		}
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
 	}
 }
 
-func TestPublishedWorkLedgerExamplesUseTheConfigSchema(t *testing.T) {
-	for _, name := range []string{"README.md", "docs/references/rules/delivery.md"} {
+func TestInstructionPlanRemovesLedgerNoteWithProviderConfigured(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, filepath.Join(root, ".kit.yaml"), "work_ledger:\n  provider: plane\n  plane:\n    workspace: example\n    project: WL\n")
+
+	guidance := "\n## Project guidance\n\nKeep this text.\n"
+	note := "\n<!-- BEGIN KIT-MANAGED WORK LEDGER -->\nProvider `plane`. Workspace `example`. Project `WL`. States: active `Active`, in review `In review`, done `Done`. Owner label: `unset`. The repository owner supplies this target. Follow `delivery` for the lifecycle. Kit stores no credentials and does not call the ledger API.\n<!-- END KIT-MANAGED WORK LEDGER -->\n"
+	for _, path := range []string{agentsMDPath, claudeMDPath, copilotInstructionsPath} {
+		entry := templates.InstructionEntryFile(path)
+		file := filepath.Join(root, filepath.FromSlash(path))
+		if err := os.MkdirAll(filepath.Dir(file), 0755); err != nil {
+			t.Fatal(err)
+		}
+		writeFile(t, file, entry+note+"\n"+guidance)
+		cfg := &config.Config{}
+		plan, err := planInstructionArtifactWrite(root, path, instructionFileWriteModeConverge, false, cfg)
+		if err != nil || plan.result != instructionFileUpdated || plan.content != entry+guidance {
+			t.Fatalf("%s: expected retired note removal, got result %s and error %v", path, plan.result, err)
+		}
+		writeFile(t, file, plan.content)
+		plan, err = planInstructionArtifactWrite(root, path, instructionFileWriteModeConverge, false, cfg)
+		if err != nil || plan.result != instructionFileSkipped {
+			t.Fatalf("%s: second pass = %+v, %v", path, plan, err)
+		}
+	}
+}
+
+func TestPublishedWorkLedgerExampleUsesTheConfigSchema(t *testing.T) {
+	for _, name := range []string{"README.md"} {
 		content := readRepositoryFile(t, name)
 		_, sample, found := strings.Cut(content, "```yaml\nwork_ledger:\n")
 		if !found {

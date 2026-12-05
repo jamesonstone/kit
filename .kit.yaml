@@ -81,7 +81,7 @@ registry:
         - kind: ruleset
           slug: delivery
           path: docs/references/rules/delivery.md
-          installed_hash: sha256:a20120e5608eef2948eea4d0b8c53816f4818a650c1c4db3212ab0da8204c8f7
+          installed_hash: sha256:8ce3ff16b6de5c701b9f017897c265ef1acb169d0520bc7337227dd7b1773d70
           state: managed
         - kind: ruleset
           slug: deployment-recovery
@@ -146,7 +146,7 @@ registry:
         - kind: ruleset
           slug: work-cleanup
           path: docs/references/rules/work-cleanup.md
-          installed_hash: sha256:deba89b24ce34deb54b51206e368a8b8b549867834f9be76512ec3b56c6125dc
+          installed_hash: sha256:851175416a1002676e3dccab2db1c6091e2a4928fc4c02fb2e51b53955c3fc6c
           state: managed
 aws:
     enabled: false

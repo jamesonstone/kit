@@ -88,3 +88,10 @@ A fresh-context review of `abe9277` found no acceptance miss. The cleanup pointe
 ## REPOSITORY MEMORY
 
 This spec is the feature boundary. `delivery.md` and the universal contract carry the lifecycle agents follow. The Go adapter is the tested description of that lifecycle. Issue and pull-request templates stay as they are. This repository's ledger stays off.
+
+### Current behavior
+
+GH-319 retires the generated Work Ledger guidance. Kit no longer directs agents
+to use a ledger in entry files, delivery, or cleanup. Reconcile removes legacy
+Kit-managed ledger notes and preserves project-authored guidance. The
+configuration shape and offline adapter remain supported for existing consumers.

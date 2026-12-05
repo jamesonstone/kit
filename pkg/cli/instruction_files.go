@@ -87,7 +87,7 @@ func planInstructionArtifactWrite(
 		return plan, nil
 	}
 	if !document.Exists(plan.absolutePath) {
-		plan.content = entryAwareContent(projectRoot, relativePath, instructionArtifactContent(relativePath))
+		plan.content = instructionArtifactContent(relativePath)
 		plan.result = instructionFileCreated
 		return plan, nil
 	}
@@ -112,8 +112,8 @@ func planInstructionArtifactWrite(
 		plan.content = migration.content
 		plan.result = instructionFileUpdated
 	}
-	if plan.converged {
-		next := entryAwareContent(projectRoot, relativePath, base)
+	if plan.converged && isAgentEntry(relativePath) {
+		next := templates.RemoveWorkLedgerNote(base)
 		if next != string(data) {
 			plan.content = next
 			if plan.result == instructionFileSkipped {
@@ -122,17 +122,6 @@ func planInstructionArtifactWrite(
 		}
 	}
 	return plan, nil
-}
-
-func entryAwareContent(projectRoot, relativePath, content string) string {
-	if !isAgentEntry(relativePath) {
-		return content
-	}
-	ledger, err := config.RepositoryWorkLedger(projectRoot)
-	if err != nil {
-		return content
-	}
-	return templates.ApplyWorkLedgerNote(content, ledger)
 }
 
 func isAgentEntry(relativePath string) bool {
