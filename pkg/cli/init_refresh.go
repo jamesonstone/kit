@@ -206,6 +206,7 @@ func initRefreshKnownTargets(cfg *config.Config, registry []registryRuleset) map
 		codeRabbitConfigPath:                   true,
 		pullRequestTemplatePath:                true,
 		issueTemplatePath:                      true,
+		applicationCardWorkflowPath:            true,
 		autoAssignWorkflowPath:                 true,
 		readmePath:                             true,
 		cfg.ConstitutionPath:                   true,

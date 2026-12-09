@@ -45,10 +45,10 @@ func planRefreshReadmeFile(
 		after = upsertReadmeBadgeBlock(after, repo.Repository, badgeBlock)
 		owner = readmeRepositoryOwner(repo.Repository)
 		ownerType = readmeGitHubOwnerType(projectRoot, owner)
-	} else if !exists {
+	} else if before == "" {
 		after = newReadmeStarterForName(filepath.Base(projectRoot), "")
 	}
-	after = upsertReadmeMaintainersSection(after, owner, ownerType)
+	after = upsertReadmeCardAndMaintainers(after, owner, ownerType)
 	if !exists {
 		return newInitRefreshFileChange(projectRoot, readmePath, before, after, instructionFileCreated), nil
 	}
@@ -173,7 +173,7 @@ func upsertReadmeBadgeBlock(content, repository, badgeBlock string) string {
 		return content
 	}
 	insertAt := readmeBadgeInsertIndex(content)
-	return joinReadmeParts(content[:insertAt], badgeBlock, content[insertAt:])
+	return insertReadmeBadgeAfterCard(content, insertAt, badgeBlock)
 }
 
 func removeReadmeRange(content string, start int, end int) string {

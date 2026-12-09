@@ -1,0 +1,208 @@
+# Kit-managed application card workflow.
+name: README application card
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 13 * * 2'
+
+permissions: {}
+
+jobs:
+  propose:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) && vars.KIT_APPLICATION_CARD_REPOSITORY == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    permissions:
+      contents: write
+      pull-requests: write
+    concurrency:
+      group: kit-readme-application-card
+      cancel-in-progress: false
+    env:
+      OWNED_REPOSITORY: ${{ vars.KIT_APPLICATION_CARD_REPOSITORY }}
+      CARD_HEAD: kit/readme-application-card
+    steps:
+      - name: Read the trusted default-branch README
+        id: snapshot
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const repo = context.repo;
+            const repository = repo.owner + '/' + repo.repo;
+            const { data: current } = await github.rest.repos.get(repo);
+            const base = current.default_branch;
+            if (!['schedule', 'workflow_dispatch'].includes(context.eventName) ||
+                context.ref !== 'refs/heads/' + base || repository !== current.full_name ||
+                repository !== process.env.OWNED_REPOSITORY || current.fork || current.archived) {
+              core.info('Skipping a repository or ref outside the authorized scope.');
+              return;
+            }
+
+            const { data: ref } = await github.rest.git.getRef({ ...repo, ref: 'heads/' + base });
+            if (ref.object.sha !== context.sha) {
+              core.notice('The default branch advanced. A later run can read the current README.');
+              return;
+            }
+
+            const head = process.env.CARD_HEAD;
+            const { data: proposals } = await github.rest.pulls.list({
+              ...repo, state: 'all', head: repo.owner + ':' + head, base, per_page: 1,
+            });
+            if (proposals.length > 0) {
+              core.notice('An application card proposal already exists: ' + proposals[0].html_url);
+              return;
+            }
+
+            const { data: commit } = await github.rest.git.getCommit({ ...repo, commit_sha: ref.object.sha });
+            const { data: tree } = await github.rest.git.getTree({ ...repo, tree_sha: commit.tree.sha });
+            if (tree.truncated) throw new Error('Cannot safely inspect a truncated root tree.');
+            const regular = entry => entry && entry.type === 'blob' && ['100644', '100755'].includes(entry.mode);
+            if (!regular(tree.tree.find(entry => entry.path === '.kit.yaml'))) {
+              core.notice('The default branch does not contain a regular Kit configuration file.');
+              return;
+            }
+            const readme = tree.tree.find(entry => entry.path === 'README.md');
+            if (readme && (!regular(readme) || readme.mode !== '100644' || readme.size > 1024 * 1024)) {
+              core.warning('Review the README manually. The workflow only edits regular, non-executable files up to 1 MiB.');
+              return;
+            }
+
+            const scratch = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP, 'kit-application-card-'));
+            const directory = path.join(scratch, repo.repo);
+            fs.mkdirSync(directory);
+            fs.writeFileSync(path.join(directory, '.kit.yaml'), 'schema_version: 2\n');
+            if (readme) {
+              const { data: blob } = await github.rest.git.getBlob({ ...repo, file_sha: readme.sha });
+              if (blob.encoding !== 'base64') throw new Error('Unexpected README encoding.');
+              const original = Buffer.from(blob.content, 'base64');
+              fs.writeFileSync(path.join(scratch, 'original'), original);
+              fs.writeFileSync(path.join(directory, 'README.md'), original);
+            }
+            core.setOutput('directory', directory);
+            core.setOutput('base', base);
+            core.setOutput('sha', ref.object.sha);
+
+      - uses: actions/setup-go@v6
+        if: steps.snapshot.outputs.directory != ''
+        with:
+          go-version: stable
+          cache: false
+
+      - name: Plan a README-only insertion with Kit
+        if: steps.snapshot.outputs.directory != ''
+        working-directory: ${{ steps.snapshot.outputs.directory }}
+        env:
+          GOWORK: 'off'
+          KIT_USAGE_DISABLED: '1'
+        run: go run github.com/jamesonstone/kit/v3/cmd/kit@latest reconcile --application-card
+
+      - name: Open or reuse the application card pull request
+        if: steps.snapshot.outputs.directory != ''
+        uses: actions/github-script@v9
+        env:
+          CARD_DIRECTORY: ${{ steps.snapshot.outputs.directory }}
+          CARD_BASE: ${{ steps.snapshot.outputs.base }}
+          CARD_SHA: ${{ steps.snapshot.outputs.sha }}
+        with:
+          script: |
+            const fs = require('node:fs');
+            const path = require('node:path');
+            const repo = context.repo;
+            const repository = repo.owner + '/' + repo.repo;
+            const { CARD_DIRECTORY: directory, CARD_BASE: base, CARD_SHA: sha, CARD_HEAD: head } = process.env;
+            const target = path.join(directory, 'README.md');
+            if (!fs.existsSync(target)) return;
+            const next = fs.readFileSync(target);
+            const originalPath = path.join(directory, '..', 'original');
+            if (fs.existsSync(originalPath)) {
+              const original = fs.readFileSync(originalPath);
+              if (original.equals(next)) {
+                core.info('Kit has no application card insertion to propose.');
+                return;
+              }
+              let prefix = 0;
+              while (prefix < original.length && original[prefix] === next[prefix]) prefix++;
+              const end = prefix + next.length - original.length;
+              if (end <= prefix || !original.subarray(prefix).equals(next.subarray(end))) {
+                throw new Error('Kit produced a change other than a single README insertion.');
+              }
+            }
+
+            const { data: current } = await github.rest.repos.get(repo);
+            if (!['schedule', 'workflow_dispatch'].includes(context.eventName) ||
+                repository !== process.env.OWNED_REPOSITORY || repository !== current.full_name ||
+                current.fork || current.archived || current.default_branch !== base ||
+                context.ref !== 'refs/heads/' + base || context.sha !== sha ||
+                head !== 'kit/readme-application-card' || base === head) {
+              throw new Error('The proposal target no longer matches the trusted default branch.');
+            }
+            const defaultIsCurrent = async () => {
+              const { data: ref } = await github.rest.git.getRef({ ...repo, ref: 'heads/' + base });
+              return ref.object.sha === sha;
+            };
+            if (!(await defaultIsCurrent())) {
+              core.notice('The default branch changed during preparation. No pull request opened.');
+              return;
+            }
+
+            const existingProposal = async () => {
+              const { data } = await github.rest.pulls.list({
+                ...repo, state: 'all', head: repo.owner + ':' + head, base, per_page: 1,
+              });
+              if (data.length === 0) return false;
+              core.notice('An application card proposal already exists: ' + data[0].html_url);
+              return true;
+            };
+            if (await existingProposal()) return;
+
+            let expected;
+            try {
+              const { data: ref } = await github.rest.git.getRef({ ...repo, ref: 'heads/' + head });
+              expected = ref.object.sha;
+            } catch (error) {
+              if (error.status !== 404) throw error;
+              const { data: ref } = await github.rest.git.createRef({ ...repo, ref: 'refs/heads/' + head, sha });
+              expected = ref.object.sha;
+            }
+
+            if (expected === sha) {
+              const result = await github.graphql(
+                'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
+                { input: {
+                  branch: { repositoryNameWithOwner: repository, branchName: head },
+                  expectedHeadOid: sha,
+                  message: { headline: 'docs: add the README application card' },
+                  fileChanges: { additions: [{ path: 'README.md', contents: next.toString('base64') }] },
+                } },
+              );
+              if (!result.createCommitOnBranch?.commit?.oid) throw new Error('GitHub did not confirm the README commit.');
+            } else {
+              // A retry may follow a successful commit and a failed PR request.
+              // Reuse only the exact one-file proposal prepared from this base.
+              const { data: commit } = await github.rest.repos.getCommit({ ...repo, ref: expected });
+              const file = commit.files?.[0];
+              if (commit.parents?.length !== 1 || commit.parents[0].sha !== sha ||
+                  commit.files?.length !== 1 || file.filename !== 'README.md' ||
+                  !['added', 'modified'].includes(file.status)) {
+                throw new Error('The proposal branch contains other work or has a different base. Review it manually.');
+              }
+              const { data: blob } = await github.rest.git.getBlob({ ...repo, file_sha: file.sha });
+              if (blob.encoding !== 'base64' || !Buffer.from(blob.content, 'base64').equals(next)) {
+                throw new Error('The proposal branch contains a different README. Review it manually.');
+              }
+            }
+
+            if (!(await defaultIsCurrent()) || await existingProposal()) return;
+            try {
+              const { data: pull } = await github.rest.pulls.create({
+                ...repo, head, base, title: 'Add the README application card',
+                body: 'Review the application card against current repository code, tests, and docs. Replace Unknown cells where evidence exists. This proposal changes only the root README.',
+              });
+              if (!pull.html_url) throw new Error('GitHub did not confirm the pull request.');
+              core.notice('Opened ' + pull.html_url);
+            } catch (error) {
+              if (!(await existingProposal())) throw error;
+            }

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jamesonstone/kit/v3"
+	"github.com/jamesonstone/kit/v3/internal/applicationcard"
 	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/templates"
 	"github.com/spf13/cobra"
@@ -163,4 +165,6 @@ func writeInitScaffoldArtifacts(t *testing.T, projectRoot string) {
 	writeFile(t, filepath.Join(projectRoot, pullRequestTemplatePath), templates.PullRequestTemplate)
 	writeFile(t, filepath.Join(projectRoot, issueTemplatePath), templates.IssueTemplate)
 	writeFile(t, filepath.Join(projectRoot, autoAssignWorkflowPath), templates.BuildAutoAssignWorkflow(nil))
+	writeFile(t, filepath.Join(projectRoot, applicationCardWorkflowPath), kit.ApplicationCardWorkflow)
+	writeFile(t, filepath.Join(projectRoot, readmePath), applicationcard.Insert("# Example\n\nExample application.\n"))
 }

@@ -121,7 +121,7 @@ registry:
         - kind: ruleset
           slug: readme-header-tagline
           path: docs/references/rules/readme-header-tagline.md
-          installed_hash: sha256:8cb9285dddbb78d5bbdbbbc0ac1b50fe65c5ae8c2cb369e68c334788432b8094
+          installed_hash: sha256:fee8ad67637f39e7250644ac307395e8b38dd515e4da09719749aed16d121d66
           state: managed
         - kind: ruleset
           slug: shell-environment

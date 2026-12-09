@@ -1,0 +1,144 @@
+package applicationcard
+
+import (
+	"regexp"
+	"strings"
+)
+
+var fenceStart = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)$")
+var titleLine = regexp.MustCompile(`^ {0,3}#[\t ]+`)
+var setextLine = regexp.MustCompile(`^ {0,3}(=+|-+)[\t ]*$`)
+
+// markdownLines masks front matter, comments and fenced or indented code,
+// preserving line numbers for the opening scan and table-shape check.
+func markdownLines(readme string) ([]string, bool) {
+	lines := strings.Split(readme, "\n")
+	var fence string
+	var comment bool
+	var rawEnd string
+	frontMatter := false
+	if strings.TrimSpace(lines[0]) == "---" {
+		for _, line := range lines[1:] {
+			trimmed := strings.TrimSpace(line)
+			if trimmed == "---" || trimmed == "..." {
+				frontMatter = true
+				break
+			}
+		}
+	}
+	if frontMatter {
+		lines[0] = ""
+	}
+	for i := range lines {
+		line := strings.TrimSuffix(lines[i], "\r")
+		trimmed := strings.TrimSpace(line)
+		switch {
+		case i > 0 && frontMatter:
+			frontMatter = trimmed != "---" && trimmed != "..."
+			lines[i] = ""
+		case fence != "":
+			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
+				fence = ""
+			}
+			lines[i] = ""
+		case comment:
+			comment = !strings.Contains(trimmed, "-->")
+			lines[i] = ""
+		case rawEnd != "":
+			if strings.Contains(strings.ToLower(trimmed), rawEnd) {
+				rawEnd = ""
+			}
+			lines[i] = ""
+		case strings.HasPrefix(trimmed, "<!--"):
+			comment = !strings.Contains(trimmed, "-->")
+			lines[i] = ""
+		case strings.HasPrefix(line, "\t"), strings.HasPrefix(line, "    "):
+			lines[i] = ""
+		default:
+			if match := fenceStart.FindStringSubmatch(line); match != nil {
+				fence = match[1]
+				lines[i] = ""
+			} else if end := rawOpeningEnd(trimmed); end != "" {
+				if !strings.Contains(strings.ToLower(trimmed), end) {
+					rawEnd = end
+				}
+				lines[i] = ""
+			}
+		}
+	}
+	return lines, fence != "" || comment || rawEnd != ""
+}
+
+func rawOpeningEnd(line string) string {
+	line = strings.ToLower(line)
+	switch {
+	case htmlOpening(line, "h1"):
+		return "</h1>"
+	case htmlOpening(line, "p"):
+		return "</p>"
+	case htmlOpening(line, "div"):
+		return "</div>"
+	case htmlOpening(line, "table"):
+		return "</table>"
+	case htmlOpening(line, "details"):
+		return "</details>"
+	case htmlOpening(line, "pre"):
+		return "</pre>"
+	case htmlOpening(line, "script"):
+		return "</script>"
+	case htmlOpening(line, "style"):
+		return "</style>"
+	case htmlOpening(line, "textarea"):
+		return "</textarea>"
+	default:
+		return ""
+	}
+}
+
+func htmlOpening(line, tag string) bool {
+	rest, found := strings.CutPrefix(line, "<"+tag)
+	return found && (strings.HasPrefix(rest, ">") || strings.HasPrefix(rest, " "))
+}
+
+// openingIndex finds the first short prose block after the identity, front
+// matter, and badges. If there is no description, insert before the first
+// ordinary section. Refuse ambiguous or unclosed opening markup.
+func openingIndex(readme string) (int, bool) {
+	visible, unclosed := markdownLines(readme)
+	lines := strings.SplitAfter(readme, "\n")
+	offset := 0
+	for i, line := range lines {
+		trimmed := strings.TrimSpace(visible[i])
+		switch {
+		case trimmed == "", titleLine.MatchString(visible[i]), isReadmeBadge(trimmed), setextLine.MatchString(visible[i]):
+			offset += len(line)
+		case i+1 < len(visible) && setextLine.MatchString(visible[i+1]):
+			offset += len(line)
+		case startsMarkdownBlock(trimmed):
+			return offset, true
+		case strings.HasPrefix(trimmed, "<"):
+			return 0, false
+		default:
+			for j := i; j < len(lines); j++ {
+				part := strings.TrimSpace(visible[j])
+				if part == "" || startsMarkdownBlock(part) || isReadmeBadge(part) || setextLine.MatchString(part) {
+					break
+				}
+				offset += len(lines[j])
+			}
+			return offset, true
+		}
+	}
+	// A card appended to an unclosed block would not render as a table.
+	return offset, !unclosed
+}
+
+func isReadmeBadge(line string) bool {
+	return strings.HasPrefix(line, "[![") || strings.HasPrefix(line, "![")
+}
+
+func startsMarkdownBlock(line string) bool {
+	return strings.HasPrefix(line, "#") || strings.HasPrefix(line, "|") ||
+		strings.HasPrefix(line, ">") || strings.HasPrefix(line, "- ") ||
+		strings.HasPrefix(line, "* ") || strings.HasPrefix(line, "+ ")
+}

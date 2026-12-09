@@ -50,8 +50,8 @@ func TestRunInitRefresh_AddsManagedReadmeBadgesAndStaysIdempotent(t *testing.T) 
 	if strings.Contains(strings.ToLower(first), "license") {
 		t.Fatalf("README badges should not include a license badge, got:\n%s", first)
 	}
-	if !strings.Contains(first, "Widget runs useful jobs for the Acme platform.\n\n"+readmeBadgeStart+"\n") {
-		t.Fatalf("expected badge block after opening paragraph, got:\n%s", first)
+	if !strings.Contains(first, "Widget runs useful jobs for the Acme platform.\n\n| Application card | Repository evidence |") {
+		t.Fatalf("expected application card after opening paragraph, got:\n%s", first)
 	}
 	if !strings.Contains(first, "## Maintainers\n\nMaintained by the [acme](https://github.com/acme) team.") {
 		t.Fatalf("expected managed maintainers section, got:\n%s", first)

@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/jamesonstone/kit/v3/internal/applicationcard"
 	"github.com/jamesonstone/kit/v3/internal/config"
 )
 
@@ -71,13 +72,14 @@ func TestRunInitRefresh_PreservesHumanWrittenMaintainers(t *testing.T) {
 		"\n## Maintainers\n\nMaintained with 🪖 and ❤️ by [Jameson](https://github.com/jamesonstone)\n(`jamesonstone`).\n"
 	path, first := runReadmeMaintainersRefresh(t, "jamesonstone/rungrid", "User", readme)
 
-	if first != readme {
-		t.Fatalf("expected human-written maintainers README to stay unchanged.\nwant:\n%s\ngot:\n%s", readme, first)
+	want := applicationcard.Insert(readme)
+	if first != want {
+		t.Fatalf("expected human-written maintainers README to change only by the card insertion.\nwant:\n%s\ngot:\n%s", want, first)
 	}
 	if strings.Contains(first, "team") {
 		t.Fatalf("human-written maintainers line was replaced, got:\n%s", first)
 	}
-	if got := readFile(t, path); got != readme {
+	if got := readFile(t, path); got != want {
 		t.Fatalf("README changed on disk:\n%s", got)
 	}
 }

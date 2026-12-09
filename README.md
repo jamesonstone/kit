@@ -16,6 +16,14 @@ existing Kit project to the current structure without touching the primary
 checkout. Kit does not infer project truth, choose a model, or launch or
 supervise agents.
 
+| Application card | Repository evidence |
+| --- | --- |
+| Purpose & scope | Gives coding agents a repository-local contract, contextual rules, project memory, and deterministic tooling for setup and maintenance. [Constitution](docs/CONSTITUTION.md) |
+| Entry points & code map | The [Go CLI](cmd/kit/main.go) dispatches commands in [pkg/cli](pkg/cli), renders [templates](internal/templates), and embeds the [rules](rules.go). |
+| Critical flows & dependencies | [Init](pkg/cli/init_plan.go) installs the scaffold. [Reconcile](pkg/cli/reconcile.go) plans updates, uses a [linked worktree](pkg/cli/reconcile_worktree.go) from the primary checkout, and verifies the stable Mint release. This source includes an [opt-in workflow](.github/workflows/readme-application-card.yml) that proposes missing cards. |
+| Contracts & invariants | One [universal contract](internal/templates/universal_contract.md) projects into the agent entry files. Reconcile preserves [project-owned guidance](docs/CONSTITUTION.md#rules-initialization-reconciliation-and-health) and limits removals to restorable Kit output. |
+| Validation | Run `go test ./...` and the built `kit check --project`. [Testing reference](docs/references/testing.md), [PR checks](.github/workflows/ci.yml), [release evidence](docs/CONSTITUTION.md#delivery-and-release) |
+
 <!-- BEGIN KIT-MANAGED README BADGES -->
 [![Last commit](https://img.shields.io/github/last-commit/jamesonstone/kit)](https://github.com/jamesonstone/kit/commits) [![Open issues](https://img.shields.io/github/issues/jamesonstone/kit)](https://github.com/jamesonstone/kit/issues) [![Pull requests](https://img.shields.io/github/issues-pr/jamesonstone/kit)](https://github.com/jamesonstone/kit/pulls) [![CI](https://github.com/jamesonstone/kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jamesonstone/kit/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jamesonstone/kit)](https://github.com/jamesonstone/kit/releases)
 <!-- END KIT-MANAGED README BADGES -->
@@ -35,6 +43,27 @@ guide. These discovery routes do not guarantee that an agent reads it. Artifact
 guidance includes the Constitution, living specs, contextual rules, references,
 and the project-owned `docs/sops/<slug>/SOP.md` convention. SOPs use draft, active,
 and retired states; the convention creates no command or execution engine.
+
+## README application card
+
+`kit init` and `kit reconcile` install the upkeep rule, seed a missing card, and
+install the [README application card workflow](.github/workflows/readme-application-card.yml)
+if absent. Kit leaves existing cards for their owners and reports missing or
+malformed cards through `kit check --project`. The initial rows say Unknown
+until the project can cite authoritative code, tests, or docs. To insert the
+card in an existing README during noninteractive init, use `kit init --force`
+under the normal init write-confirmation rules. Use
+`kit reconcile --application-card --dry-run --diff` to preview a README-only
+insertion.
+
+The workflow can propose the same insertion in a pull request from the trusted
+default branch. For each confirmed Kit-owned repository, set the repository
+Actions variable `KIT_APPLICATION_CARD_REPOSITORY` to its exact `owner/repo`
+and allow GitHub Actions to create pull requests if permitted by repository
+policy. Allow the workflow to use a published Kit version that includes
+`--application-card`. The weekly or manual run leaves the default branch
+untouched and reuses the recorded proposal. Review the PR and fill any Unknown
+cells from source evidence. Merge and release follow the project's own process.
 
 ## Design and security guidance
 

@@ -71,6 +71,7 @@ func buildReconcileReport(projectRoot string, cfg *config.Config, feat *feature.
 		report.Findings = append(report.Findings, sourceAudit.Findings...)
 		report.Findings = append(report.Findings, auditDuplicateFeatureNumbers(cfg.SpecsPath(projectRoot), projectRoot, features)...)
 		report.Findings = append(report.Findings, auditInitScaffoldArtifacts(projectRoot)...)
+		report.Findings = append(report.Findings, auditApplicationCard(projectRoot)...)
 		report.Findings = append(report.Findings, auditCIWorkflows(projectRoot)...)
 		report.Findings = append(report.Findings, auditConstitution(projectRoot)...)
 		report.Findings = append(report.Findings, auditRulesets(projectRoot)...)
@@ -120,6 +121,13 @@ func auditConstitution(projectRoot string) []reconcileFinding {
 
 func auditInitScaffoldArtifacts(projectRoot string) []reconcileFinding {
 	findings := auditGitignoreScaffold(projectRoot)
+	workflow := filepath.Join(projectRoot, filepath.FromSlash(applicationCardWorkflowPath))
+	if !document.Exists(workflow) {
+		finding := newFinding(reconcileSeverityWarning, workflow, "missing README application card workflow",
+			"run `kit reconcile` to install the workflow, then review it before committing")
+		finding.NonBlocking = true
+		findings = append(findings, finding)
+	}
 	// The local-only .env and .envrc are per-checkout state that clean clones
 	// never have; their absence needs no action, so they are not audited.
 	for _, artifact := range []struct {

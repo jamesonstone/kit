@@ -39,6 +39,7 @@ visual identity.
   - fenced `text` header block
   - one blank line
   - one plain-language product paragraph
+  - the application card required by the Kit-managed agent contract in application repositories
   - compact badge/status-badge line or block when badges already exist, are requested, or are managed by Kit
   - subsequent sections such as boundaries, setup, API, architecture, or contribution guidance
   - final `## Maintainers` section

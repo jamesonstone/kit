@@ -1,0 +1,118 @@
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/jamesonstone/kit/v3/internal/applicationcard"
+	"github.com/jamesonstone/kit/v3/internal/config"
+	"github.com/spf13/cobra"
+)
+
+func runApplicationCardReconcile(cmd *cobra.Command, args []string) error {
+	if len(args) > 0 || reconcileAll || reconcileForce || reconcileIssueTemplate || len(reconcileRefreshFiles) > 0 ||
+		reconcileMint || reconcileMintWorkflows || mintSelectionRequested(reconcileMintSelection) {
+		return fmt.Errorf("--application-card can only be combined with --dry-run and --diff")
+	}
+	if reconcileDiff && !reconcileDryRun {
+		return fmt.Errorf("--diff requires --dry-run")
+	}
+	root, err := config.FindProjectRoot()
+	if err != nil {
+		return err
+	}
+	plan, err := planApplicationCard(root)
+	if err != nil {
+		return err
+	}
+	out := cmd.OutOrStdout()
+	if plan.result == instructionFileSkipped {
+		if findings := auditApplicationCard(root); len(findings) > 0 {
+			_, err = fmt.Fprintf(out, "README needs manual review (%s). No insertion planned.\n", findings[0].Issue)
+			return err
+		}
+		_, err = fmt.Fprintln(out, "README already contains an application card.")
+		return err
+	}
+	target, err := resolveReconcileTarget(out, root, reconcileDryRun, false)
+	if err != nil {
+		return err
+	}
+	if target.worktree {
+		plan, err = planApplicationCard(target.projectRoot)
+		if err != nil {
+			return err
+		}
+	}
+	changes, _, notes := guardLinkedTargets(target.projectRoot, []initRefreshFileChange{plan})
+	for _, note := range notes {
+		if _, err := fmt.Fprintln(out, note); err != nil {
+			return err
+		}
+	}
+	if err := printPrewritePlan(out, changes, nil); err != nil {
+		return err
+	}
+	if reconcileDryRun {
+		printInitRefreshDryRun(changes, recountInitRefreshStats(changes), initRefreshOptions{diff: reconcileDiff})
+		return nil
+	}
+	if err := applyInitRefreshFileChangesAtomically(changes); err != nil {
+		return err
+	}
+	if target.worktree {
+		printReconcileWorktreeNextSteps(out, target, false)
+	}
+	return nil
+}
+
+func planApplicationCard(root string) (initRefreshFileChange, error) {
+	path := filepath.Join(root, readmePath)
+	before, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return initRefreshFileChange{}, fmt.Errorf("read %s: %w", readmePath, err)
+	}
+	result := instructionFileMerged
+	after := string(before)
+	if len(before) == 0 {
+		after = newReadmeStarterForName(filepath.Base(root), "")
+	}
+	if errors.Is(err, os.ErrNotExist) {
+		result = instructionFileCreated
+	}
+	after = applicationcard.Insert(after)
+	if after == string(before) {
+		result = instructionFileSkipped
+	}
+	return *newInitRefreshFileChange(root, readmePath, string(before), after, result), nil
+}
+
+func auditApplicationCard(root string) []reconcileFinding {
+	path := filepath.Join(root, readmePath)
+	content, err := os.ReadFile(path)
+	issue := "missing README application card"
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		issue = "unable to read the README application card"
+	} else {
+		switch applicationcard.Inspect(string(content)) {
+		case applicationcard.Present:
+			return nil
+		case applicationcard.Malformed:
+			issue = "malformed or duplicate README application card"
+		}
+	}
+	finding := newFinding(reconcileSeverityWarning, path, issue, "review the README and use the Application card field set in the Kit-managed agent contract")
+	finding.NonBlocking = true
+	return []reconcileFinding{finding}
+}
+
+func upsertReadmeCardAndMaintainers(readme, owner, ownerType string) string {
+	return upsertReadmeMaintainersSection(applicationcard.Insert(readme), owner, ownerType)
+}
+
+func insertReadmeBadgeAfterCard(readme string, insertAt int, block string) string {
+	insertAt += applicationcard.AfterLeadingCard(readme[insertAt:])
+	return joinReadmeParts(readme[:insertAt], block, readme[insertAt:])
+}
