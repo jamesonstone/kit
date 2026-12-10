@@ -15,6 +15,7 @@ func TestApplicationCardInsertion(t *testing.T) {
 		{"CRLF", "# Widget\r\n\r\nWidget processes jobs.\r\n", "\r\n## Install\r\n\r\nRun it.\r\n"},
 		{"badges before description", "# Widget\n\n[![CI](image)](link)\n\nWidget processes jobs.\n", "\n## Setup\n"},
 		{"front matter and HTML banner", "---\ntitle: Widget\n---\n\n<h1>Widget</h1>\n\nWidget processes jobs.\n", "\n## Setup\n"},
+		{"HTML logos", "<a href=\"./\"><img src=\"logo.svg\" alt=\"Widget\"></a>\n<picture>\n<img src=\"another.svg\">\n</picture>\n\n# Widget\n\nWidget processes jobs.\n", "\n## Setup\n"},
 		{"bare title", "# Widget\n", "\n## Setup\n"},
 		{"no final newline", "# Widget\n\nWidget processes jobs.", ""},
 		{"empty", "", ""},
@@ -50,6 +51,9 @@ func TestApplicationCardShapeAndOwnership(t *testing.T) {
 	}{
 		{"typed evidence", strings.Replace(card, unknown, "Accepts A \\| B. [Test](tests/example_test.go)", 1), Present, false},
 		{"duplicates", card + "\n" + card, Malformed, false},
+		{"prose parsed as a row", card + "This line renders as another row.\n", Malformed, false},
+		{"mixed markers are a row", card + "*_*\n", Malformed, false},
+		{"next Markdown section", card + "## Setup\n", Present, false},
 		{"missing row", strings.Replace(card, "| Validation | "+unknown+" |\n", "", 1), Malformed, false},
 		{"hidden in fence", "# Widget\n\nExample widget.\n\n~~~md\n" + card + "~~~\n", Missing, true},
 		{"hidden in comment", "# Widget\n\nExample widget.\n\n<!--\n" + card + "-->\n", Missing, true},

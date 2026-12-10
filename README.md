@@ -63,7 +63,9 @@ and allow GitHub Actions to create pull requests if permitted by repository
 policy. Allow the workflow to use a published Kit version that includes
 `--application-card`. The weekly or manual run leaves the default branch
 untouched and reuses the recorded proposal. Review the PR and fill any Unknown
-cells from source evidence. Merge and release follow the project's own process.
+cells from source evidence. GitHub may require someone with write access to
+approve the workflow runs on an Actions-created PR. Merge and release follow
+the project's own process.
 
 ## Design and security guidance
 

@@ -27,13 +27,17 @@ func planRefreshReadmeFile(
 		return nil, nil
 	}
 
-	path := filepath.Join(projectRoot, readmePath)
+	relativePath, err := readmePathIn(projectRoot)
+	if err != nil {
+		return nil, err
+	}
+	path := filepath.Join(projectRoot, relativePath)
 	exists := document.Exists(path)
 	before := ""
 	if exists {
 		data, err := os.ReadFile(path)
 		if err != nil {
-			return nil, fmt.Errorf("failed to read %s: %w", readmePath, err)
+			return nil, fmt.Errorf("failed to read %s: %w", relativePath, err)
 		}
 		before = string(data)
 	}
@@ -50,24 +54,16 @@ func planRefreshReadmeFile(
 	}
 	after = upsertReadmeCardAndMaintainers(after, owner, ownerType)
 	if !exists {
-		return newInitRefreshFileChange(projectRoot, readmePath, before, after, instructionFileCreated), nil
+		return newInitRefreshFileChange(projectRoot, relativePath, before, after, instructionFileCreated), nil
 	}
 	if before == after {
-		return newInitRefreshFileChange(projectRoot, readmePath, before, before, instructionFileSkipped), nil
+		return newInitRefreshFileChange(projectRoot, relativePath, before, before, instructionFileSkipped), nil
 	}
 	result := instructionFileMerged
 	if strings.Contains(before, readmeBadgeStart) {
 		result = instructionFileUpdated
 	}
-	return newInitRefreshFileChange(projectRoot, readmePath, before, after, result), nil
-}
-
-func readmeRepositoryOwner(repository string) string {
-	owner, _, found := strings.Cut(repository, "/")
-	if !found {
-		return ""
-	}
-	return owner
+	return newInitRefreshFileChange(projectRoot, relativePath, before, after, result), nil
 }
 
 func managedReadmeBadgeBlock(repository, workflowPath string, visibility string, providers ...string) string {

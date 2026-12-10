@@ -6,8 +6,9 @@ const test = require('node:test');
 const [snapshot, publish, original, updated] = JSON.parse(fs.readFileSync(0, 'utf8'));
 const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor;
 const execute = script => new AsyncFunction('github', 'context', 'core', 'require', script);
-const base = 'base-commit';
-const head = 'kit/readme-application-card';
+const base = 'a'.repeat(40);
+const nextBase = 'b'.repeat(40);
+const proposalBranch = sha => 'kit/readme-application-card-' + sha;
 const defaultBranch = 'trunk';
 
 function fixture(t, readme = original) {
@@ -20,7 +21,6 @@ function fixture(t, readme = original) {
   Object.assign(process.env, {
     RUNNER_TEMP: scratch,
     OWNED_REPOSITORY: 'example/widget',
-    CARD_HEAD: head,
   });
 
   const repository = { full_name: 'example/widget', default_branch: defaultBranch };
@@ -41,62 +41,85 @@ function fixture(t, readme = original) {
     { path: 'README.md', type: 'blob', mode: '100644', sha: 'before', size: readme.length },
   ];
   let defaultHead = base;
-  let proposalHead;
+  const refs = new Map();
+  const commits = new Map();
+  const proposals = [];
   let proposalContent;
-  let proposal;
   let failPull;
   const data = value => ({ data: value });
   const github = {
+    paginate: {
+      iterator: async function* (list, args) {
+        yield list(args);
+      },
+    },
     graphql: (_, { input }) => {
       calls.push('commit');
+      const head = proposalBranch(defaultHead);
       assert.deepEqual(input.branch, { repositoryNameWithOwner: 'example/widget', branchName: head });
-      assert.equal(input.expectedHeadOid, proposalHead);
-      assert.deepEqual(input.fileChanges.additions.map(file => file.path), ['README.md']);
+      assert.equal(input.expectedHeadOid, refs.get(head));
+      assert.deepEqual(input.fileChanges.additions.map(file => file.path), [tree[1]?.path ?? 'README.md']);
       proposalContent = Buffer.from(input.fileChanges.additions[0].contents, 'base64').toString();
-      proposalHead = 'proposal-commit';
-      return { createCommitOnBranch: { commit: { oid: proposalHead } } };
+      const oid = 'proposal-for-' + defaultHead;
+      refs.set(head, oid);
+      commits.set(oid, { parent: defaultHead, content: proposalContent });
+      return { createCommitOnBranch: { commit: { oid } } };
     },
     rest: {
       repos: {
         get: () => data(repository),
         getCommit: ({ ref }) => {
-          assert.equal(ref, proposalHead);
-          return data({ parents: [{ sha: base }], files: [{ filename: 'README.md', status: 'modified', sha: 'after' }] });
+          const commit = commits.get(ref);
+          assert.ok(commit);
+          return data({ parents: [{ sha: commit.parent }], files: [{ filename: tree[1]?.path ?? 'README.md', status: 'modified', sha: ref }] });
         },
       },
       git: {
         getRef: ({ ref }) => {
           if (ref === 'heads/' + defaultBranch) return data({ object: { sha: defaultHead } });
-          assert.equal(ref, 'heads/' + head);
-          if (proposalHead) return data({ object: { sha: proposalHead } });
+          assert.equal(ref, 'heads/' + proposalBranch(defaultHead));
+          const sha = refs.get(ref.slice('heads/'.length));
+          if (sha) return data({ object: { sha } });
           throw Object.assign(new Error('missing'), { status: 404 });
         },
         createRef: ({ ref, sha }) => {
           calls.push('branch');
+          const head = proposalBranch(defaultHead);
           assert.equal(ref, 'refs/heads/' + head);
-          assert.equal(sha, base);
-          proposalHead = sha;
+          assert.equal(sha, defaultHead);
+          assert.ok(!refs.has(head));
+          refs.set(head, sha);
           return data({ object: { sha } });
         },
         getCommit: () => data({ tree: { sha: 'tree' } }),
         getTree: () => data({ tree }),
         getBlob: ({ file_sha }) => data({
           encoding: 'base64',
-          content: Buffer.from(file_sha === 'before' ? readme : proposalContent).toString('base64'),
+          content: Buffer.from(file_sha === 'before' ? readme : commits.get(file_sha).content).toString('base64'),
         }),
       },
       pulls: {
-        list: ({ head: candidate, base: candidateBase }) => {
-          assert.equal(candidate, 'example:' + head);
+        list: ({ head: candidate, base: candidateBase, state }) => {
           assert.equal(candidateBase, defaultBranch);
-          return data(proposal ? [proposal] : []);
+          if (candidate) {
+            assert.equal(candidate, 'example:' + proposalBranch(defaultHead));
+            assert.equal(state, 'all');
+            return data(proposals.filter(proposal => 'example:' + proposal.head.ref === candidate));
+          }
+          assert.equal(state, 'open');
+          return data(proposals.filter(proposal => proposal.state === 'open'));
         },
         create: ({ head: candidate, base: candidateBase }) => {
           calls.push('pull');
           if (failPull) throw new Error('simulated PR failure');
-          assert.equal(candidate, head);
+          assert.equal(candidate, proposalBranch(defaultHead));
           assert.equal(candidateBase, defaultBranch);
-          proposal = { html_url: 'https://github.com/example/widget/pull/1' };
+          const proposal = {
+            head: { ref: candidate, repo: repository },
+            state: 'open',
+            html_url: 'https://github.com/example/widget/pull/' + (proposals.length + 1),
+          };
+          proposals.push(proposal);
           return data(proposal);
         },
       },
@@ -108,7 +131,9 @@ function fixture(t, readme = original) {
     repository,
     tree,
     proposed: () => proposalContent,
-    advance: () => { defaultHead = 'new-base'; },
+    advance: () => { defaultHead = nextBase; },
+    close: () => { proposals.at(-1).state = 'closed'; },
+    branches: () => [...refs.keys()],
     failPull: value => { failPull = value; },
     snapshot: async () => {
       delete outputs.directory;
@@ -116,7 +141,7 @@ function fixture(t, readme = original) {
       return outputs.directory;
     },
     publish: async content => {
-      Object.assign(process.env, { CARD_DIRECTORY: outputs.directory, CARD_BASE: outputs.base, CARD_SHA: outputs.sha });
+      Object.assign(process.env, { CARD_DIRECTORY: outputs.directory, CARD_BASE: outputs.base, CARD_SHA: outputs.sha, CARD_FILENAME: outputs.filename });
       fs.writeFileSync(path.join(outputs.directory, 'README.md'), content);
       return execute(publish)(github, context, core, require);
     },
@@ -152,6 +177,38 @@ test('a failed PR request reuses the exact prepared commit', async t => {
   assert.deepEqual(f.calls, ['branch', 'commit', 'pull', 'pull']);
 });
 
+test('a new default-branch SHA can proceed after a failed PR request', async t => {
+  const f = fixture(t);
+  assert.ok(await f.snapshot());
+  f.failPull(true);
+  await assert.rejects(f.publish(updated), /simulated PR failure/);
+  f.advance();
+  f.context.sha = nextBase;
+  assert.ok(await f.snapshot());
+  f.failPull(false);
+  await f.publish(updated);
+  assert.deepEqual(f.calls, ['branch', 'commit', 'pull', 'branch', 'commit', 'pull']);
+  assert.deepEqual(f.branches(), [proposalBranch(base), proposalBranch(nextBase)]);
+});
+
+test('a new base reuses an open proposal but is not blocked by a closed one', async t => {
+  const f = fixture(t);
+  assert.ok(await f.snapshot());
+  await f.publish(updated);
+  f.advance();
+  f.context.sha = nextBase;
+  assert.ok(await f.snapshot());
+  await f.publish(updated);
+  assert.deepEqual(f.calls, ['branch', 'commit', 'pull']);
+
+  f.close();
+  assert.ok(await f.snapshot());
+  await f.publish(updated);
+  assert.deepEqual(f.calls, ['branch', 'commit', 'pull', 'branch', 'commit', 'pull']);
+  f.close();
+  assert.equal(await f.snapshot(), undefined);
+});
+
 test('requires owned default-branch state, regular files, and an additive edit', async t => {
   const f = fixture(t);
   f.context.eventName = 'pull_request';
@@ -174,4 +231,15 @@ test('requires owned default-branch state, regular files, and an additive edit',
   f.advance();
   await f.publish(updated);
   assert.deepEqual(f.calls, []);
+});
+
+test('preserves an existing README filename and skips ambiguous capitalization variants', async t => {
+  const f = fixture(t);
+  f.tree[1].path = 'readme.md';
+  f.tree.push({ ...f.tree[1], path: 'README.md' });
+  assert.equal(await f.snapshot(), undefined);
+  f.tree.pop();
+  assert.ok(await f.snapshot());
+  await f.publish(updated);
+  assert.deepEqual(f.calls, ['branch', 'commit', 'pull']);
 });

@@ -69,10 +69,14 @@ func runApplicationCardReconcile(cmd *cobra.Command, args []string) error {
 }
 
 func planApplicationCard(root string) (initRefreshFileChange, error) {
-	path := filepath.Join(root, readmePath)
+	relativePath, err := readmePathIn(root)
+	if err != nil {
+		return initRefreshFileChange{}, err
+	}
+	path := filepath.Join(root, relativePath)
 	before, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return initRefreshFileChange{}, fmt.Errorf("read %s: %w", readmePath, err)
+		return initRefreshFileChange{}, fmt.Errorf("read %s: %w", relativePath, err)
 	}
 	result := instructionFileMerged
 	after := string(before)
@@ -86,11 +90,15 @@ func planApplicationCard(root string) (initRefreshFileChange, error) {
 	if after == string(before) {
 		result = instructionFileSkipped
 	}
-	return *newInitRefreshFileChange(root, readmePath, string(before), after, result), nil
+	return *newInitRefreshFileChange(root, relativePath, string(before), after, result), nil
 }
 
 func auditApplicationCard(root string) []reconcileFinding {
-	path := filepath.Join(root, readmePath)
+	relativePath, err := readmePathIn(root)
+	if err != nil {
+		return []reconcileFinding{applicationCardAdvisory(filepath.Join(root, readmePath), err.Error())}
+	}
+	path := filepath.Join(root, relativePath)
 	content, err := os.ReadFile(path)
 	issue := "missing README application card"
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -103,9 +111,13 @@ func auditApplicationCard(root string) []reconcileFinding {
 			issue = "malformed or duplicate README application card"
 		}
 	}
+	return []reconcileFinding{applicationCardAdvisory(path, issue)}
+}
+
+func applicationCardAdvisory(path, issue string) reconcileFinding {
 	finding := newFinding(reconcileSeverityWarning, path, issue, "review the README and use the Application card field set in the Kit-managed agent contract")
 	finding.NonBlocking = true
-	return []reconcileFinding{finding}
+	return finding
 }
 
 func upsertReadmeCardAndMaintainers(readme, owner, ownerType string) string {

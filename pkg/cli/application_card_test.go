@@ -22,7 +22,11 @@ func TestRunInitAndReconcileApplicationCard(t *testing.T) {
 			root := t.TempDir()
 			setupInitHome(t)
 			setWorkingDirectory(t, root)
-			readme := filepath.Join(root, readmePath)
+			nameOnDisk := readmePath
+			if existing {
+				nameOnDisk = "readme.md"
+			}
+			readme := filepath.Join(root, nameOnDisk)
 			workflow := filepath.Join(root, applicationCardWorkflowPath)
 			agent := filepath.Join(root, "AGENTS.md")
 			original := "# Example\n\nProcesses example jobs.\n\n[![Custom badge](image.svg)](status.md)\n\n## Commands\n\nUse the test fixture.\n\n## Maintainers\n\nContact the example team.\n"
@@ -41,6 +45,9 @@ func TestRunInitAndReconcileApplicationCard(t *testing.T) {
 			})
 			assertApplicationCardScaffold(t, root)
 			if existing {
+				if name, err := readmePathIn(root); err != nil || name != nameOnDisk {
+					t.Fatalf("kit init changed README filename: %q, %v", name, err)
+				}
 				if got := readFile(t, readme); got != applicationcard.Insert(original) {
 					t.Fatalf("kit init changed existing README content:\n%s", got)
 				}
@@ -77,7 +84,11 @@ func TestRunInitAndReconcileApplicationCard(t *testing.T) {
 
 func assertApplicationCardScaffold(t *testing.T, root string) {
 	t.Helper()
-	if got := readFile(t, filepath.Join(root, readmePath)); applicationcard.Inspect(got) != applicationcard.Present {
+	name, err := readmePathIn(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := readFile(t, filepath.Join(root, name)); applicationcard.Inspect(got) != applicationcard.Present {
 		t.Fatalf("expected one application card:\n%s", got)
 	}
 	if got := readFile(t, filepath.Join(root, applicationCardWorkflowPath)); got != kit.ApplicationCardWorkflow {

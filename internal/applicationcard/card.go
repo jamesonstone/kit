@@ -62,7 +62,12 @@ func validTable(lines []string) bool {
 			return false
 		}
 	}
-	return len(lines) == end || len(tableCells(lines[end])) == 0
+	if len(lines) == end {
+		return true
+	}
+	next := strings.TrimSpace(lines[end])
+	// GFM treats a following prose line as another row, even without pipes.
+	return next == "" || blockStart.MatchString(next)
 }
 
 func matchesRow(line, first, second string) bool {

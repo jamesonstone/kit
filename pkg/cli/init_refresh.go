@@ -236,6 +236,9 @@ func normalizeInitRefreshTargets(files []string) (map[string]bool, error) {
 		if target == "." || strings.HasPrefix(target, "../") {
 			return nil, fmt.Errorf("--file target %q must stay inside the project root", file)
 		}
+		if strings.EqualFold(target, readmePath) {
+			target = readmePath
+		}
 		targets[target] = true
 	}
 	return targets, nil

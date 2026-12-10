@@ -23,7 +23,7 @@ Give coding agents a compact, evidence-backed entry point to an application repo
 - One project-owned Markdown table in the root README, immediately under the short description. Preserve existing README content and valid cards.
 - Install the upkeep instruction, workflow, and missing card through normal init and reconcile. Preview and preservation rules still apply.
 - Report missing or malformed cards through the project check. Treat factual accuracy and release or deployment status as evidence that agents must review.
-- On a trusted default branch in a positively identified Kit-owned repository, the workflow proposes a README-only PR when the card is absent. Preserve an existing or malformed card for human review and reuse an open proposal. Do not merge, release, or distribute externally in this change.
+- On a trusted default branch in a positively identified Kit-owned repository, the workflow proposes a README-only PR when the card is absent. Preserve an existing or malformed card for human review and reuse an open proposal. Keep release and downstream rollout outside this change.
 
 ## ACCEPTED PLAN
 
@@ -49,7 +49,7 @@ Kit's artifact registry records file provenance in one checkout. It does not ide
 
 ## OUTCOME
 
-Kit's README demonstrates the five-field card. Init and reconcile install the card, workflow, and upkeep instructions. The GitHub workflow is run and embedded from the same source. It opens at most one proposal on the reserved branch and can resume from an identical README-only commit if PR creation failed.
+Kit's README demonstrates the five-field card. Init and reconcile install the card, workflow, and upkeep instructions. The GitHub workflow is run and embedded from the same source. It reuses an open proposal across default-branch commits and can resume from an identical README-only commit if PR creation failed. Proposal branches include their base commit so an abandoned branch or closed proposal cannot block a new base.
 
 Only `jamesonstone/kit` was positively identified for this work. A maintainer can confirm further repository owners and targets, use managed reconcile in each confirmed repository, review the resulting PRs, and enable each workflow using its exact repository variable and Actions policy once a compatible Kit release is available.
 

@@ -21,7 +21,6 @@ jobs:
       cancel-in-progress: false
     env:
       OWNED_REPOSITORY: ${{ vars.KIT_APPLICATION_CARD_REPOSITORY }}
-      CARD_HEAD: kit/readme-application-card
     steps:
       - name: Read the trusted default-branch README
         id: snapshot
@@ -47,7 +46,7 @@ jobs:
               return;
             }
 
-            const head = process.env.CARD_HEAD;
+            const head = 'kit/readme-application-card-' + ref.object.sha;
             const { data: proposals } = await github.rest.pulls.list({
               ...repo, state: 'all', head: repo.owner + ':' + head, base, per_page: 1,
             });
@@ -64,7 +63,12 @@ jobs:
               core.notice('The default branch does not contain a regular Kit configuration file.');
               return;
             }
-            const readme = tree.tree.find(entry => entry.path === 'README.md');
+            const readmes = tree.tree.filter(entry => /^readme[.]md$/i.test(entry.path));
+            if (readmes.length > 1) {
+              core.warning('Review the README manually. The root contains multiple README.md capitalization variants.');
+              return;
+            }
+            const readme = readmes[0];
             if (readme && (!regular(readme) || readme.mode !== '100644' || readme.size > 1024 * 1024)) {
               core.warning('Review the README manually. The workflow only edits regular, non-executable files up to 1 MiB.');
               return;
@@ -84,6 +88,7 @@ jobs:
             core.setOutput('directory', directory);
             core.setOutput('base', base);
             core.setOutput('sha', ref.object.sha);
+            core.setOutput('filename', readme?.path ?? 'README.md');
 
       - uses: actions/setup-go@v6
         if: steps.snapshot.outputs.directory != ''
@@ -106,13 +111,15 @@ jobs:
           CARD_DIRECTORY: ${{ steps.snapshot.outputs.directory }}
           CARD_BASE: ${{ steps.snapshot.outputs.base }}
           CARD_SHA: ${{ steps.snapshot.outputs.sha }}
+          CARD_FILENAME: ${{ steps.snapshot.outputs.filename }}
         with:
           script: |
             const fs = require('node:fs');
             const path = require('node:path');
             const repo = context.repo;
             const repository = repo.owner + '/' + repo.repo;
-            const { CARD_DIRECTORY: directory, CARD_BASE: base, CARD_SHA: sha, CARD_HEAD: head } = process.env;
+            const { CARD_DIRECTORY: directory, CARD_BASE: base, CARD_SHA: sha, CARD_FILENAME: filename } = process.env;
+            const head = 'kit/readme-application-card-' + sha;
             const target = path.join(directory, 'README.md');
             if (!fs.existsSync(target)) return;
             const next = fs.readFileSync(target);
@@ -136,7 +143,7 @@ jobs:
                 repository !== process.env.OWNED_REPOSITORY || repository !== current.full_name ||
                 current.fork || current.archived || current.default_branch !== base ||
                 context.ref !== 'refs/heads/' + base || context.sha !== sha ||
-                head !== 'kit/readme-application-card' || base === head) {
+                !/^[a-f0-9]{40}$/.test(sha) || base === head || !/^readme[.]md$/i.test(filename)) {
               throw new Error('The proposal target no longer matches the trusted default branch.');
             }
             const defaultIsCurrent = async () => {
@@ -152,9 +159,24 @@ jobs:
               const { data } = await github.rest.pulls.list({
                 ...repo, state: 'all', head: repo.owner + ':' + head, base, per_page: 1,
               });
-              if (data.length === 0) return false;
-              core.notice('An application card proposal already exists: ' + data[0].html_url);
-              return true;
+              if (data.length > 0) {
+                core.notice('An application card proposal already exists: ' + data[0].html_url);
+                return true;
+              }
+              // Reuse an open proposal from an earlier base, even when its
+              // branch name differs. A closed proposal only applies to its base SHA.
+              const pages = github.paginate.iterator(github.rest.pulls.list, {
+                ...repo, state: 'open', base, per_page: 100,
+              });
+              for await (const page of pages) {
+                const proposal = page.data.find(pull => pull.head.repo?.full_name === repository &&
+                  /^kit\/readme-application-card-[a-f0-9]{40}$/.test(pull.head.ref));
+                if (proposal) {
+                  core.notice('An application card proposal already exists: ' + proposal.html_url);
+                  return true;
+                }
+              }
+              return false;
             };
             if (await existingProposal()) return;
 
@@ -175,7 +197,7 @@ jobs:
                   branch: { repositoryNameWithOwner: repository, branchName: head },
                   expectedHeadOid: sha,
                   message: { headline: 'docs: add the README application card' },
-                  fileChanges: { additions: [{ path: 'README.md', contents: next.toString('base64') }] },
+                  fileChanges: { additions: [{ path: filename, contents: next.toString('base64') }] },
                 } },
               );
               if (!result.createCommitOnBranch?.commit?.oid) throw new Error('GitHub did not confirm the README commit.');
@@ -185,7 +207,7 @@ jobs:
               const { data: commit } = await github.rest.repos.getCommit({ ...repo, ref: expected });
               const file = commit.files?.[0];
               if (commit.parents?.length !== 1 || commit.parents[0].sha !== sha ||
-                  commit.files?.length !== 1 || file.filename !== 'README.md' ||
+                  commit.files?.length !== 1 || file.filename !== filename ||
                   !['added', 'modified'].includes(file.status)) {
                 throw new Error('The proposal branch contains other work or has a different base. Review it manually.');
               }

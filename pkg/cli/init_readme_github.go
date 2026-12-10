@@ -67,3 +67,11 @@ func normalizeGitHubRepository(raw string) (string, bool) {
 	}
 	return parts[0] + "/" + strings.TrimSuffix(parts[1], ".git"), true
 }
+
+func readmeRepositoryOwner(repository string) string {
+	owner, _, found := strings.Cut(repository, "/")
+	if !found {
+		return ""
+	}
+	return owner
+}

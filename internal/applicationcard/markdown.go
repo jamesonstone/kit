@@ -8,6 +8,7 @@ import (
 var fenceStart = regexp.MustCompile("^ {0,3}(`{3,}|~{3,})(.*)$")
 var titleLine = regexp.MustCompile(`^ {0,3}#[\t ]+`)
 var setextLine = regexp.MustCompile(`^ {0,3}(=+|-+)[\t ]*$`)
+var blockStart = regexp.MustCompile(`^(#{1,6}([\t ]|$)|>|[-*+]([\t ]|$)|[0-9]{1,9}[.)][\t ]+|(-\s*){3,}$|(\*\s*){3,}$|(_\s*){3,}$)`)
 
 // markdownLines masks front matter, comments and fenced or indented code,
 // preserving line numbers for the opening scan and table-shape check.
@@ -72,6 +73,10 @@ func markdownLines(readme string) ([]string, bool) {
 func rawOpeningEnd(line string) string {
 	line = strings.ToLower(line)
 	switch {
+	case htmlOpening(line, "a"):
+		return "</a>"
+	case htmlOpening(line, "picture"):
+		return "</picture>"
 	case htmlOpening(line, "h1"):
 		return "</h1>"
 	case htmlOpening(line, "p"):
@@ -114,14 +119,14 @@ func openingIndex(readme string) (int, bool) {
 			offset += len(line)
 		case i+1 < len(visible) && setextLine.MatchString(visible[i+1]):
 			offset += len(line)
-		case startsMarkdownBlock(trimmed):
+		case blockStart.MatchString(trimmed), strings.HasPrefix(trimmed, "|"):
 			return offset, true
 		case strings.HasPrefix(trimmed, "<"):
 			return 0, false
 		default:
 			for j := i; j < len(lines); j++ {
 				part := strings.TrimSpace(visible[j])
-				if part == "" || startsMarkdownBlock(part) || isReadmeBadge(part) || setextLine.MatchString(part) {
+				if part == "" || blockStart.MatchString(part) || strings.HasPrefix(part, "|") || isReadmeBadge(part) || setextLine.MatchString(part) {
 					break
 				}
 				offset += len(lines[j])
@@ -134,11 +139,6 @@ func openingIndex(readme string) (int, bool) {
 }
 
 func isReadmeBadge(line string) bool {
-	return strings.HasPrefix(line, "[![") || strings.HasPrefix(line, "![")
-}
-
-func startsMarkdownBlock(line string) bool {
-	return strings.HasPrefix(line, "#") || strings.HasPrefix(line, "|") ||
-		strings.HasPrefix(line, ">") || strings.HasPrefix(line, "- ") ||
-		strings.HasPrefix(line, "* ") || strings.HasPrefix(line, "+ ")
+	return strings.HasPrefix(line, "[![") || strings.HasPrefix(line, "![") ||
+		(htmlOpening(strings.ToLower(line), "img") && strings.HasSuffix(line, ">"))
 }
