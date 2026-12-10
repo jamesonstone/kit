@@ -54,7 +54,8 @@ until the project can cite authoritative code, tests, or docs. To insert the
 card in an existing README during noninteractive init, use `kit init --force`
 under the normal init write-confirmation rules. Use
 `kit reconcile --application-card --dry-run --diff` to preview a README-only
-insertion.
+insertion. If Kit cannot find a safe insertion point in a custom opening, add
+the card manually under the description.
 
 The workflow can propose the same insertion in a pull request from the trusted
 default branch. For each confirmed Kit-owned repository, set the repository

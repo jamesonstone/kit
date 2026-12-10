@@ -17,6 +17,7 @@ func markdownLines(readme string) ([]string, bool) {
 	var fence string
 	var comment bool
 	var rawEnd string
+	var htmlBlock bool
 	frontMatter := false
 	if strings.TrimSpace(lines[0]) == "---" {
 		for _, line := range lines[1:] {
@@ -38,7 +39,7 @@ func markdownLines(readme string) ([]string, bool) {
 			frontMatter = trimmed != "---" && trimmed != "..."
 			lines[i] = ""
 		case fence != "":
-			if strings.HasPrefix(trimmed, fence) && strings.Trim(trimmed, fence[:1]) == "" {
+			if match := fenceStart.FindStringSubmatch(line); match != nil && strings.HasPrefix(match[1], fence) && strings.TrimSpace(match[2]) == "" {
 				fence = ""
 			}
 			lines[i] = ""
@@ -49,6 +50,9 @@ func markdownLines(readme string) ([]string, bool) {
 			if strings.Contains(strings.ToLower(trimmed), rawEnd) {
 				rawEnd = ""
 			}
+			lines[i] = ""
+		case htmlBlock:
+			htmlBlock = trimmed != ""
 			lines[i] = ""
 		case strings.HasPrefix(trimmed, "<!--"):
 			comment = !strings.Contains(trimmed, "-->")
@@ -64,6 +68,11 @@ func markdownLines(readme string) ([]string, bool) {
 					rawEnd = end
 				}
 				lines[i] = ""
+			} else if inlineHTMLIdentity(trimmed) {
+				lines[i] = ""
+			} else if ordinaryHTMLBlock(trimmed) {
+				htmlBlock = true
+				lines[i] = ""
 			}
 		}
 	}
@@ -73,20 +82,6 @@ func markdownLines(readme string) ([]string, bool) {
 func rawOpeningEnd(line string) string {
 	line = strings.ToLower(line)
 	switch {
-	case htmlOpening(line, "a"):
-		return "</a>"
-	case htmlOpening(line, "picture"):
-		return "</picture>"
-	case htmlOpening(line, "h1"):
-		return "</h1>"
-	case htmlOpening(line, "p"):
-		return "</p>"
-	case htmlOpening(line, "div"):
-		return "</div>"
-	case htmlOpening(line, "table"):
-		return "</table>"
-	case htmlOpening(line, "details"):
-		return "</details>"
 	case htmlOpening(line, "pre"):
 		return "</pre>"
 	case htmlOpening(line, "script"):
@@ -98,6 +93,29 @@ func rawOpeningEnd(line string) string {
 	default:
 		return ""
 	}
+}
+
+// A linked logo on one line is an inline identity, even when its closing
+// tag is directly followed by a Markdown title on the next line.
+func inlineHTMLIdentity(line string) bool {
+	line = strings.ToLower(line)
+	return (htmlOpening(line, "a") && strings.HasSuffix(line, "</a>")) ||
+		(htmlOpening(line, "picture") && strings.HasSuffix(line, "</picture>"))
+}
+
+// Ordinary HTML blocks end at a blank line. A closing tag on an earlier
+// line does not end the Markdown block.
+func ordinaryHTMLBlock(line string) bool {
+	line = strings.ToLower(line)
+	if closing, found := strings.CutPrefix(line, "</"); found {
+		line = "<" + closing
+	}
+	for _, tag := range []string{"a", "picture", "h1", "p", "div", "table", "details"} {
+		if htmlOpening(line, tag) {
+			return true
+		}
+	}
+	return false
 }
 
 func htmlOpening(line, tag string) bool {
