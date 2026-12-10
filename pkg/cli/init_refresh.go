@@ -206,6 +206,7 @@ func initRefreshKnownTargets(cfg *config.Config, registry []registryRuleset) map
 		codeRabbitConfigPath:                   true,
 		pullRequestTemplatePath:                true,
 		issueTemplatePath:                      true,
+		applicationCardWorkflowPath:            true,
 		autoAssignWorkflowPath:                 true,
 		readmePath:                             true,
 		cfg.ConstitutionPath:                   true,
@@ -234,6 +235,9 @@ func normalizeInitRefreshTargets(files []string) (map[string]bool, error) {
 		target = strings.TrimPrefix(target, "./")
 		if target == "." || strings.HasPrefix(target, "../") {
 			return nil, fmt.Errorf("--file target %q must stay inside the project root", file)
+		}
+		if strings.EqualFold(target, readmePath) {
+			target = readmePath
 		}
 		targets[target] = true
 	}

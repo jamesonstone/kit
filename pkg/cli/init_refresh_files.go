@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jamesonstone/kit/v3"
 	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/document"
 	"github.com/jamesonstone/kit/v3/internal/templates"
@@ -26,6 +27,7 @@ func planRefreshInitScaffoldFiles(
 		merge            bool
 		preserveExisting bool
 	}{
+		{relativePath: applicationCardWorkflowPath, content: kit.ApplicationCardWorkflow},
 		{relativePath: gitignorePath, content: templates.Gitignore, merge: true},
 		{relativePath: envPath, content: ""},
 		{relativePath: envrcPath, content: templates.Envrc},

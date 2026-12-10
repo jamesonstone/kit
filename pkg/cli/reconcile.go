@@ -17,6 +17,7 @@ var reconcileDryRun bool
 var reconcileDiff bool
 var reconcileIssueTemplate bool
 var reconcileRefreshFiles []string
+var reconcileApplicationCard bool
 
 var reconcileCmd = &cobra.Command{
 	Use:   "reconcile [feature]",
@@ -31,6 +32,7 @@ Reconcile:
   - updates unedited Kit sections of docs/CONSTITUTION.md and its baseline
   - adds missing DESIGN.md and SECURITY.md, updates unchanged Kit defaults,
     and preserves project policies unless --force --file explicitly selects them
+  - adds a missing README application card and its managed PR workflow
   - updates shipped rules Kit installed and nobody edited
   - removes retired Kit files (docs/agents/, docs/references/workflows/,
     docs/PROJECT_PROGRESS_SUMMARY.md, retired rules) only when they are exactly
@@ -87,6 +89,7 @@ func init() {
 	reconcileCmd.Flags().BoolVarP(&reconcileForce, "force", "f", false, "also replace edited Kit sections and edited shipped rules")
 	reconcileCmd.Flags().BoolVar(&reconcileDryRun, "dry-run", false, "preview Kit-managed file changes without writing files")
 	reconcileCmd.Flags().BoolVar(&reconcileIssueTemplate, "issue-template", false, "opt in to the GitHub issue template and record issues.issue_template: true")
+	reconcileCmd.Flags().BoolVar(&reconcileApplicationCard, "application-card", false, "add only the missing README application card")
 	reconcileCmd.Flags().BoolVar(&reconcileDiff, "diff", false, "print planned file changes as a unified diff with --dry-run")
 	reconcileCmd.Flags().StringArrayVar(&reconcileRefreshFiles, "file", nil, "limit the file migration to one Kit-managed file; repeat for multiple files")
 	reconcileCmd.Flags().BoolVar(&reconcileMintWorkflows, "mint-workflows", false, "plan Mint installation in existing workflows or a safe release-state starter")
@@ -95,6 +98,9 @@ func init() {
 }
 
 func runReconcile(cmd *cobra.Command, args []string) error {
+	if reconcileApplicationCard {
+		return runApplicationCardReconcile(cmd, args)
+	}
 	if err := validateMintControllerOptions(reconcileMint, reconcileMintWorkflows, reconcileMintSelection); err != nil {
 		return err
 	}

@@ -24,6 +24,11 @@ official release commit and pass its absolute path as `KIT_TEST_MINT`. Run
 to exercise the resolved release and changelog against a temporary Git history.
 The default suite runs without a Mint executable.
 
+The README application-card workflow fixture runs the embedded GitHub Script
+steps against a local API stub. Run
+`go test ./internal/applicationcard -run TestApplicationCardWorkflow -v` with
+Node on PATH to verify proposal creation, retry behavior, and ownership checks.
+
 ## High-Level Suites
 
 | Suite | Type | Environment | Command | Automation | Evidence |
