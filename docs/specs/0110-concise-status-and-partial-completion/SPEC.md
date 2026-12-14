@@ -40,7 +40,7 @@ Keep routine status messages brief and give agents an explicit way to finish the
 
 ## DISCOVERIES
 
-The initial samples all sent a one-line reply, skipped an unchanged wait, reported a reproducible failure, delivered a partial handoff with the blocker, and corrected a claim about a pending check. In a follow-up pair with a verified signed PDF blocked, both sessions returned the verified rollup and explained the missing PDF. The revised recovery wording also asked permission to provide the unsigned alternative. Neither session supplied the substitute.
+The initial samples all sent a one-line reply, skipped an unchanged wait, reported a reproducible failure, delivered a partial handoff with the blocker, and corrected a claim about a pending check. When the requested signed PDF was unavailable, both sessions reported the verified PASS for 18 records and explained why the PDF was missing. The session with the revised recovery wording also asked permission to provide the unsigned alternative. Neither session supplied the substitute.
 
 ## VALIDATION
 
