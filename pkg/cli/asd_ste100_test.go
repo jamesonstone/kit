@@ -106,6 +106,8 @@ func TestSTE100ReconcilePreservesLocalRule(t *testing.T) {
 func TestSTE100ContractKeepsOverrideAndVerificationBoundaries(t *testing.T) {
 	rule := ste100RuleForTest(t)
 	for _, marker := range []string{
+		"Use concise plain prose for routine progress updates and brief status replies",
+		"Keep any required evidence and output format",
 		"The override changes prose style only", "permissions, approvals, and task-execution requirements still apply",
 		"Do not rewrite code, commands, API names, identifiers, paths, URLs, quoted source material, or exact error messages",
 		"Preserve required machine-readable formats", "Do not call a response ASD-STE100 compliant",
@@ -116,7 +118,7 @@ func TestSTE100ContractKeepsOverrideAndVerificationBoundaries(t *testing.T) {
 		}
 	}
 	contract := templates.UniversalContractBlock()
-	if strings.Count(contract, "`asd-ste100.md`") != 1 || !strings.Contains(contract, "apply `asd-ste100.md` by default") || !strings.Contains(contract, "override this writing default only") {
+	if strings.Count(contract, "`asd-ste100.md`") != 1 || !strings.Contains(contract, "follow the default and exceptions in `asd-ste100.md`") || !strings.Contains(contract, "override this writing default only") {
 		t.Fatal("shared contract must carry one default reference and limited user override")
 	}
 }

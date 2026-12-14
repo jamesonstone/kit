@@ -35,6 +35,12 @@ Node on PATH to verify proposal creation, retry behavior, and ownership checks.
 | --- | --- | --- | --- | --- | --- |
 | None | not applicable | not applicable | not applicable | not applicable | Kit is a local CLI; end-to-end behavior is covered by Go integration tests |
 
+## Agent Guidance Changes
+
+When a change can affect agent behavior, compare the current guidance and one proposed change at a time on the same representative tasks. Use fresh sessions in the same native agent host with the same model, reasoning settings, and tool access. Record the settings the host exposes.
+
+Choose cases that check the intended change and the behavior it must preserve. For example, ask for a one-line status, give the agent a task with one blocked acceptance criterion, and challenge a finding with new evidence. Check the requested format, scope and approvals, and evidence for completion. Record the observed differences and any unrun checks in the relevant spec or PR. The Go checks verify the distributed files. The native-host comparison checks how agents use them.
+
 ## Environment Preflights
 
 - Kit's Go commands are noninteractive and use the toolchain declared in `go.mod`; no personal interactive shell, service, or project activation is required for the hermetic suite

@@ -21,7 +21,9 @@ Use ASD-STE100 Simplified Technical English for clear, consistent English explan
 
 ## Applies When
 
-Apply by default to agent-authored responses, plans, progress updates, review findings, and completion reports. Read this rule before the first such response in a session. Read it again if the rule changes. This rule also applies when other Kit rules require explanations.
+Apply by default to agent-authored responses, plans, review findings, and completion reports. Read this rule before the first response in a session and again if it changes. This rule also applies when other Kit rules require explanations.
+
+Use concise plain prose for routine progress updates and brief status replies. Report material findings, changes in direction, and blockers. If the user or host sets an update cadence, follow it. Otherwise, skip routine updates while waiting with no change. Keep any required evidence and output format.
 
 ## Rules
 

@@ -31,7 +31,7 @@ registry:
         - kind: ruleset
           slug: asd-ste100
           path: docs/references/rules/asd-ste100.md
-          installed_hash: sha256:09a146f4c43bb815a521f9b2b8928c1fad9d5ed3acb6ef0953a4e9e1e3213e9b
+          installed_hash: sha256:533624075a8baafe42a28332fe548933ce516731275785523079097885e57b89
           state: managed
         - kind: ruleset
           slug: aws-agent-toolkit-guidance
