@@ -44,7 +44,7 @@ Run `kit guide` when you need to choose a Kit command.
 - Preserve language-native tests and pull-request checks; end-to-end suites supplement them. Run the project's validation before calling work complete, and fix relevant failures.
 - Run one local runtime per project: check before starting, then reuse it or stop it first. Open no terminal windows for it unless the human asks.
 - Parallelize independent investigation when it helps. Delegated agents never mutate Git or GitHub and never write overlapping files concurrently; the primary agent owns integration, validation, and the final report.
-- Resolve in-scope problems autonomously until the goal is complete or a genuine blocker remains; use current evidence to choose safe, bounded recovery.
+- Resolve in-scope problems autonomously using current evidence and safe, bounded recovery. If a blocker remains, finish the unaffected work and report which acceptance criteria remain unmet or unverified and why. Get the human's approval before substituting a different deliverable.
 
 ## Code Review Rules
 
@@ -81,5 +81,5 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 - The user explicitly declares a real deadline: `deadline-mode.md`.
 - Creating, finding, maintaining, or applying SOPs or repeatable procedures: `standard-operating-procedures.md`.
 - Curating the Constitution: `constitution-curation.md`.
-- Agent-authored responses, plans, progress updates, review findings, and completion reports: apply `asd-ste100.md` by default. Explicit user language, tone, or style requests override this writing default only.
+- For agent-authored writing, follow the default and exceptions in `asd-ste100.md`. Explicit user language, tone, or style requests override this writing default only.
 - Optional `kit rules add` rules declare `Applies When` triggers.
