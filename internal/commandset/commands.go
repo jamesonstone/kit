@@ -22,6 +22,7 @@ var protectedPaths = []string{
 	"health",
 	"config check",
 	"config set",
+	"config worktree-env",
 	"aws verify",
 	"check",
 	"rules add",

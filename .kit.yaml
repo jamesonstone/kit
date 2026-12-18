@@ -81,7 +81,7 @@ registry:
         - kind: ruleset
           slug: delivery
           path: docs/references/rules/delivery.md
-          installed_hash: sha256:8ce3ff16b6de5c701b9f017897c265ef1acb169d0520bc7337227dd7b1773d70
+          installed_hash: sha256:c4e871027d9473113de558a7a470b30ee9144b0ec91e6293a1400281f8760ab6
           state: managed
         - kind: ruleset
           slug: deployment-recovery
@@ -126,7 +126,7 @@ registry:
         - kind: ruleset
           slug: shell-environment
           path: docs/references/rules/shell-environment.md
-          installed_hash: sha256:772daed95820d3bd0fc02ff325ce778f86fce8d02f973622a3985e4f954a5cc2
+          installed_hash: sha256:b2e0f2a297bbf0ac4cdc9847f51887ecc1165517f33726755b08b609a88c31b9
           state: managed
         - kind: ruleset
           slug: slack-read-only
