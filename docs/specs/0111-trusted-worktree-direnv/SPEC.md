@@ -68,3 +68,32 @@ command.
 
 Document the command and enrollment in the README and the shipped shell and
 delivery rules.
+
+## FOLLOW-UP: NATIVE SOURCE APPROVAL (GH-327)
+
+An operator may opt a clone into `source-approved` instead of maintaining a
+duplicate SHA-256 pin after each reviewed change. The authority is an explicit
+native direnv approval record for the primary checkout's literal `.envrc` and
+its current bytes. A whitelist, a worktree's own prior approval, or the symlink
+alone provides no authority. Keep checksum pins as a separate option.
+
+Only an attached, registered worktree directly linked to the primary loader
+can use source approval. Compute the source key and destination key from the
+same file read. Respect native denies for both paths and inherit no approval
+for changed bytes until the operator approves that revision at the source.
+
+Concurrent Kit source approvals in the same native store serialize publication,
+final validation, and rollback. A rejected attempt cleans up only its own new
+record; another Kit invocation cannot report success on that provisional record.
+The lock coordinates both Kit approval modes on supported platforms, not
+independent native direnv commands.
+
+The path-specific native deny records are not removed or copied. A source deny
+blocks later Kit preparation, including preparation of an already allowed
+worktree. It does not retroactively revoke native worktree approval. Use native
+`direnv deny <worktree>` to revoke a previously recorded approval.
+
+The disposable 2.37.1 integration fixture tests two registered worktrees
+(absolute and relative direct links), rejects whitelist-only approval and a
+new source revision before native reapproval, and verifies both denial paths,
+unrelated and detached targets, and preservation of a separate local loader.

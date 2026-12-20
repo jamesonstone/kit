@@ -203,7 +203,7 @@ func TestPrepareDirenvUnsupportedVersionLeavesManualApproval(t *testing.T) {
 
 func TestPublishDirenvAllowRequiresAbsoluteDataDirectory(t *testing.T) {
 	t.Setenv("XDG_DATA_HOME", "relative-data")
-	if err := publishDirenvAllow(t.TempDir(), "/fixture/.envrc", "test-key"); err == nil || !strings.Contains(err.Error(), "absolute") {
+	if _, err := publishDirenvAllow(t.TempDir(), "/fixture/.envrc", "test-key"); err == nil || !strings.Contains(err.Error(), "absolute") {
 		t.Fatalf("expected relative native data directory to be rejected, got %v", err)
 	}
 }
