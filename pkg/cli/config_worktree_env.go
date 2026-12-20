@@ -12,10 +12,11 @@ import (
 func init() {
 	configCmd.AddCommand(&cobra.Command{
 		Use:   "worktree-env <repository> <worktree> [<repository> <worktree> ...]",
-		Short: "Prepare checksum-enrolled worktree environments",
+		Short: "Prepare trusted worktree environments",
 		Long: "Grant native direnv approval to a registered worktree with a loader matching\n" +
-			"the operator's kit/direnv-trust.json policy. Paths are paired as primary\n" +
-			"checkout and selected worktree. Repositories absent from the policy are skipped.",
+			"the operator's kit/direnv-trust.json policy: an exact SHA-256 pin or explicit\n" +
+			"native approval of the linked primary loader (source-approved). Paths are paired\n" +
+			"as primary checkout and selected worktree. Unenrolled repositories are skipped.",
 		Args: func(_ *cobra.Command, args []string) error {
 			if len(args) == 0 || len(args)%2 != 0 {
 				return errors.New("pass one or more primary checkout and worktree path pairs")

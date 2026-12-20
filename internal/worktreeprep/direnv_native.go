@@ -2,9 +2,11 @@ package worktreeprep
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"os"
 	"path/filepath"
@@ -12,6 +14,9 @@ import (
 )
 
 func (preparer *Preparer) approveDirenv(ctx context.Context, approval direnvApproval) error {
+	if approval.trust == direnvSourceApproved {
+		return preparer.approveDirenvFromSource(ctx, approval)
+	}
 	status, err := preparer.direnvStatus(ctx, approval)
 	if err != nil {
 		return err
@@ -26,9 +31,8 @@ func (preparer *Preparer) approveDirenv(ctx context.Context, approval direnvAppr
 		// The native CLI both reopens the mutable loader and clears path
 		// denials. Publish only the record for the bytes we have verified,
 		// leaving direnv's deny-first precedence intact.
-		version, err := preparer.run(ctx, approval.root, "direnv", "version")
-		if err != nil || strings.TrimSpace(string(version)) != "2.37.1" {
-			return fmt.Errorf("automatic approval for %s is unsupported with this direnv version; review the loader and use native direnv allow manually", approval.path)
+		if err := preparer.requireDirenvVersion(ctx, approval); err != nil {
+			return err
 		}
 		key, err := approval.validatedAllowKey()
 		if err != nil {
@@ -51,17 +55,40 @@ func (preparer *Preparer) approveDirenv(ctx context.Context, approval direnvAppr
 	return err
 }
 
-// publishDirenvAllow implements only the exact v2.37.1 store contract. Never
-// delete denials, overwrite an existing entry, or migrate legacy stores.
-func publishDirenvAllow(configDir, path, key string) error {
+func (preparer *Preparer) requireDirenvVersion(ctx context.Context, approval direnvApproval) error {
+	version, err := preparer.run(ctx, approval.root, "direnv", "version")
+	if err != nil || strings.TrimSpace(string(version)) != "2.37.1" {
+		return fmt.Errorf("automatic approval for %s is unsupported with this direnv version; review the loader and use native direnv allow manually", approval.path)
+	}
+	return nil
+}
+
+// direnv v2.37.1 binds both record types to the lexical .envrc path and a
+// newline. The allow key also includes the loader bytes; the deny key does not.
+func direnvPathHash(path string) hash.Hash {
+	digest := sha256.New()
+	_, _ = io.WriteString(digest, path+"\n")
+	return digest
+}
+
+func direnvAllowDir(configDir string) (string, error) {
 	data := os.Getenv("XDG_DATA_HOME")
 	if data == "" {
 		data = filepath.Join(os.Getenv("HOME"), ".local", "share")
 	}
 	if !filepath.IsAbs(data) || !filepath.IsAbs(configDir) {
-		return errors.New("direnv data and config directories must be absolute")
+		return "", errors.New("direnv data and config directories must be absolute")
 	}
-	dir := filepath.Join(data, "direnv", "allow")
+	return filepath.Join(data, "direnv", "allow"), nil
+}
+
+// publishDirenvAllow implements only the exact v2.37.1 store contract. Never
+// delete denials, overwrite an existing entry, or migrate legacy stores.
+func publishDirenvAllow(configDir, path, key string) error {
+	dir, err := direnvAllowDir(configDir)
+	if err != nil {
+		return err
+	}
 	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
 		if _, legacyErr := os.Lstat(filepath.Join(configDir, "allow")); !errors.Is(legacyErr, os.ErrNotExist) {
 			return errors.New("legacy direnv approval data requires manual review and approval")

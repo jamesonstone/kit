@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 )
 
+const direnvSourceApproved = "source-approved"
+
 func readDirenvTrust(path string) (map[string]string, error) {
 	if !filepath.IsAbs(path) {
 		return nil, fmt.Errorf("direnv trust policy path must be absolute: %s", path)
@@ -46,12 +48,18 @@ func readDirenvTrust(path string) (map[string]string, error) {
 	}
 	var policy map[string]string
 	if err := json.Unmarshal(content, &policy); err != nil || policy == nil {
-		return nil, fmt.Errorf("direnv trust policy %s must map absolute primary checkout paths to SHA-256 digests", path)
+		return nil, fmt.Errorf("direnv trust policy %s must map absolute primary checkout paths to SHA-256 digests or source-approved", path)
 	}
-	for root, digest := range policy {
-		decoded, err := hex.DecodeString(digest)
-		if !filepath.IsAbs(root) || filepath.Clean(root) != root || err != nil || len(decoded) != sha256.Size {
-			return nil, fmt.Errorf("invalid primary checkout path or SHA-256 digest in direnv trust policy %s", path)
+	for root, trust := range policy {
+		if !filepath.IsAbs(root) || filepath.Clean(root) != root {
+			return nil, fmt.Errorf("invalid primary checkout path in direnv trust policy %s", path)
+		}
+		if trust == direnvSourceApproved {
+			continue
+		}
+		decoded, err := hex.DecodeString(trust)
+		if err != nil || len(decoded) != sha256.Size {
+			return nil, fmt.Errorf("invalid SHA-256 digest or trust mode in direnv trust policy %s", path)
 		}
 		policy[root] = hex.EncodeToString(decoded)
 	}
