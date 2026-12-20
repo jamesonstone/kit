@@ -328,14 +328,18 @@ Review the primary checkout's `.envrc` and record its SHA-256 digest in
 `$XDG_CONFIG_HOME/kit/direnv-trust.json` (default
 `~/.config/kit/direnv-trust.json`). Use the physical absolute path to each
 primary checkout as the JSON key and the reviewed 64-digit digest as its value.
-Keep the file in user configuration and restrict write access to its owner.
+The policy must be an operator-owned regular file, not a symlink, in a
+protected configuration path. On Windows, use native manual approval.
 Review any shell code the loader sources as well. The checksum covers the
 loader itself.
 
 `kit config worktree-env <primary-checkout> <worktree>` grants native direnv
 approval for the matching loader in a registered worktree on a branch. It also
 accepts multiple checkout pairs and checks their loader contents before applying
-approvals. It respects an explicit direnv denial. A changed or missing loader
+approvals. For new automatic approvals, Kit supports the native allow-record
+format of direnv 2.37.1 only. With any other version or a legacy approval store,
+review and approve manually using direnv. Kit never modifies direnv
+configuration or clears an explicit denial. A changed or missing loader
 requires review before updating its trust entry. Removing an entry stops future
 automatic approvals. Use native `direnv deny <worktree>` to revoke an approval
 already recorded for that worktree.

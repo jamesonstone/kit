@@ -18,14 +18,14 @@ successive writable worktrees without approving the same file again.
 ## CONTEXT
 
 Worktree setup preserves real files and links the primary checkout's loader when
-possible. Native direnv approval is path-specific and content-sensitive. The
-LabCore worktrees use the same small dotenv loader through those links.
+possible. Native direnv approval is path-specific and content-sensitive. Worktrees can share a small dotenv loader through those links.
 
 ## REQUIREMENTS
 
 Scope trust to exact primary checkout paths, exact SHA-256 checksums, and
 registered, attached Git worktrees. Never grant trust from repository
-configuration, clear an explicit native deny, or approve a changed loader.
+configuration, clear an explicit native deny, or grant approval to bytes
+that did not match the operator's checksum.
 Allow the runtime orchestrator to check a batch before it starts a workspace.
 
 ## ACCEPTED PLAN
@@ -37,27 +37,32 @@ calls that command before startup and override changes.
 ## DECISIONS
 
 Store the policy separately from the merged project configuration so a branch
-cannot enroll itself. Keep direnv responsible for recording the approval.
+cannot enroll itself. Validate OS ownership and directory permissions before
+reading it. Use the native approval store without changing direnv configuration.
 
 ## DISCOVERIES
 
-Pass the physical worktree directory to direnv. Passing a symlinked
-`.envrc` filename can resolve to the file in the primary checkout and approve
-the primary path instead.
+Native `direnv allow` reopens the loader and can clear a deny, so it cannot
+commit the bytes Kit inspected without a race. The version-gated direnv 2.37.1
+adapter derives its exact worktree-path allow key from the same bytes as the
+policy checksum. It never alters denial records. Legacy stores and unsupported
+versions require manual approval. This depends on direnv's private store format;
+direnv still enforces that record when loading.
 
 ## VALIDATION
 
 Real direnv tests use a disposable approval store. A symlinked loader grants
 permission at the selected worktree and loads through native `direnv exec`.
-The tests reject a checksum change, an unrelated or detached checkout, and an
-explicit native deny. A real Rungrid fixture exercised the command before its
+The tests reject a missing or changed loader, an unrelated or detached
+checkout, an untrusted policy path, an unsupported version, and an explicit
+native deny. Native direnv also blocks a later byte change. A real Rungrid fixture exercised the command before its
 startup hook and through service launch.
 
 ## OUTCOME
 
-The user-local policy and command are implemented. The two LabCore loaders
-share the reviewed dotenv-only checksum. No runtime restart is part of Kit's
-approval command.
+The user-local policy and command are implemented and verified with disposable
+worktree and loader fixtures. No runtime restart is part of Kit's approval
+command.
 
 ## REPOSITORY MEMORY
 
