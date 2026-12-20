@@ -17,12 +17,8 @@ type direnvSourceApproval struct {
 }
 
 func (preparer *Preparer) validatedSourceApproval(ctx context.Context, approval direnvApproval) (direnvSourceApproval, error) {
-	// Require a direct link to the literal loader, not a same-content local
-	// file or a link through some other path.
-	link, err := os.Readlink(approval.path)
-	relative, relErr := filepath.Rel(approval.root, approval.source)
-	if err != nil || (link != approval.source && (relErr != nil || link != relative)) {
-		return direnvSourceApproval{}, fmt.Errorf("source-approved mode requires %s to be a direct symlink to %s", approval.path, approval.source)
+	if err := approval.requireDirectSourceLink(); err != nil {
+		return direnvSourceApproval{}, err
 	}
 	sourceKey, targetKey, err := approval.direnvSourceKeys()
 	if err != nil {
@@ -54,7 +50,22 @@ func (preparer *Preparer) validatedSourceApproval(ctx context.Context, approval 
 	if err := checkExplicitSourceAllow(dir, approval.source, sourceKey); err != nil {
 		return direnvSourceApproval{}, err
 	}
+	// Recheck after the external status call and the approval-store reads.
+	if err := approval.requireDirectSourceLink(); err != nil {
+		return direnvSourceApproval{}, err
+	}
 	return direnvSourceApproval{configDir: status.configDir, targetKey: targetKey, targetStatus: status.allowed}, nil
+}
+
+// Require a direct link to the literal loader, not a same-content local
+// file or a link through some other path.
+func (approval direnvApproval) requireDirectSourceLink() error {
+	link, err := os.Readlink(approval.path)
+	relative, relErr := filepath.Rel(approval.root, approval.source)
+	if err != nil || (link != approval.source && (relErr != nil || link != relative)) {
+		return fmt.Errorf("source-approved mode requires %s to be a direct symlink to %s", approval.path, approval.source)
+	}
+	return nil
 }
 
 func (approval direnvApproval) direnvSourceKeys() (string, string, error) {
