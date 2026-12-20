@@ -50,7 +50,15 @@ func (preparer *Preparer) validatedSourceApproval(ctx context.Context, approval 
 	if err := checkExplicitSourceAllow(dir, approval.source, sourceKey); err != nil {
 		return direnvSourceApproval{}, err
 	}
-	// Recheck after the external status call and the approval-store reads.
+	// Recheck the same bytes and direct link after the external status call
+	// and approval-store reads. This does not lock the files against changes.
+	currentSourceKey, currentTargetKey, err := approval.direnvSourceKeys()
+	if err != nil {
+		return direnvSourceApproval{}, fmt.Errorf("recheck the primary loader before direnv approval: %w; review it and retry", err)
+	}
+	if currentSourceKey != sourceKey || currentTargetKey != targetKey {
+		return direnvSourceApproval{}, fmt.Errorf("primary loader %s changed during direnv validation; review it and retry", approval.source)
+	}
 	if err := approval.requireDirectSourceLink(); err != nil {
 		return direnvSourceApproval{}, err
 	}

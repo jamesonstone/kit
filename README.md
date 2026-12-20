@@ -337,9 +337,8 @@ Choose one trust mode per clone:
   once per revision. Kit requires that explicit native approval for the exact
   current bytes; a direnv allowlist does not count. The worktree's `.envrc` must
   be a direct link to the primary checkout's literal `.envrc`. Kit does not
-  change the file or grant inherited approval to a separate worktree loader;
-  review and approve that loader manually with direnv outside source-approved
-  mode.
+  change the file or grant inherited approval to a separate worktree loader.
+  Use the manual fallback below for a separate loader.
 - **Checksum pin:** Set the value to the reviewed loader's 64-digit SHA-256
   digest. Kit accepts a matching regular worktree loader or a link to the
   primary loader. Review any change before updating the pin.
@@ -349,7 +348,12 @@ to a matching loader in a registered worktree on a branch. It accepts multiple
 checkout pairs and validates them before applying approvals. In either mode,
 review code sourced by the loader separately; the approval covers only its
 own bytes. New automatic approvals use the native record format of direnv
-2.37.1 only. For other versions or legacy stores, review and approve manually.
+2.37.1 only.
+
+For an unsupported version, a legacy store, or a separate loader that you
+manage manually, remove that clone's `"source-approved"` entry, then review
+and approve the selected loader with native direnv. Leave other entries and
+checksum pins unchanged.
 
 Kit does not change direnv configuration or clear a denial. In source mode a
 deny at the primary checkout or worktree blocks preparation. Removing a policy
