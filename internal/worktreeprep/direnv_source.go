@@ -146,15 +146,22 @@ func (preparer *Preparer) approveDirenvFromSource(ctx context.Context, approval 
 	if err != nil {
 		return err
 	}
-	if err := publishDirenvAllow(record.configDir, approval.path, record.targetKey); err != nil {
-		return fmt.Errorf("approve %s with direnv: %w", approval.path, err)
-	}
-	current, err := preparer.validatedSourceApproval(ctx, approval)
+	return publishValidatedSourceApproval(record, approval.path, func() (direnvSourceApproval, error) {
+		return preparer.validatedSourceApproval(ctx, approval)
+	})
+}
+
+func publishValidatedSourceApproval(record direnvSourceApproval, path string, validate func() (direnvSourceApproval, error)) error {
+	created, err := publishDirenvAllow(record.configDir, path, record.targetKey)
 	if err != nil {
-		return err
+		return fmt.Errorf("approve %s with direnv: %w", path, err)
 	}
-	if current.targetKey != record.targetKey || current.targetStatus != direnvAllowed {
-		return fmt.Errorf("direnv did not approve %s; its loader or approval may have changed", approval.path)
+	current, err := validate()
+	if err == nil && (current.targetKey != record.targetKey || current.targetStatus != direnvAllowed || current.configDir != record.configDir) {
+		err = fmt.Errorf("direnv did not approve %s; its loader or approval may have changed", path)
+	}
+	if err != nil {
+		return errors.Join(err, created.rollback())
 	}
 	return nil
 }
