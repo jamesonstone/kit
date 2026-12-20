@@ -4,7 +4,9 @@ package worktreeprep
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
@@ -60,5 +62,74 @@ func TestSourceApprovalWaitsForPreviouslyPublishedRecordToSettle(t *testing.T) {
 	}
 	if err := publishValidatedSourceApproval(t.Context(), record, path, func() (direnvSourceApproval, error) { return record, nil }); err != nil {
 		t.Fatalf("retry should approve after first run settles: %v", err)
+	}
+}
+
+func TestLockDirenvApprovalStoreSerializesTrustedDirectoryAliases(t *testing.T) {
+	root := resolvedPath(t.TempDir())
+	actual := filepath.Join(root, "actual")
+	alias := filepath.Join(root, "alias")
+	if err := os.Mkdir(actual, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(actual, alias); err != nil {
+		t.Fatal(err)
+	}
+	release, err := lockDirenvApprovalStore(t.Context(), alias)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	other, err := lockDirenvApprovalStore(ctx, actual)
+	if err == nil {
+		other()
+		t.Fatal("alias did not lock the same approval directory")
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("lock contention returned %v", err)
+	}
+}
+
+func TestPinnedApprovalWaitsForSharedStoreLock(t *testing.T) {
+	root := resolvedPath(t.TempDir())
+	t.Setenv("XDG_DATA_HOME", root)
+	dir, err := direnvAllowDir(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := makeTrustedDir(dir); err != nil {
+		t.Fatal(err)
+	}
+	release, err := lockDirenvApprovalStore(t.Context(), dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	path := filepath.Join(root, ".envrc")
+	writeDirenvFixture(t, path, trustedLoader)
+	preparer := &Preparer{run: func(_ context.Context, _, _ string, _ ...string) ([]byte, error) {
+		return fmt.Appendf(nil, `{"config":{"ConfigDir":%q},"state":{"foundRC":{"path":%q,"allowed":0}}}`, root, path), nil
+	}}
+	ctx, cancel := context.WithTimeout(t.Context(), 100*time.Millisecond)
+	defer cancel()
+	err = preparer.approveDirenv(ctx, direnvApproval{
+		root: root, path: path, trust: fmt.Sprintf("%x", sha256.Sum256([]byte(trustedLoader))),
+	})
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("pinned approval returned before shared lock released: %v", err)
+	}
+}
+
+func TestAlreadyAllowedPinDoesNotCreateStore(t *testing.T) {
+	root := resolvedPath(t.TempDir())
+	t.Setenv("XDG_DATA_HOME", root)
+	dir, skip, err := preparePinnedDirenvStore("relative-config", true)
+	if err != nil || !skip {
+		t.Fatalf("already-allowed pin should not need a new store: skip=%t err=%v", skip, err)
+	}
+	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
+		t.Fatalf("already-allowed pin affected approval directory: %v", err)
 	}
 }

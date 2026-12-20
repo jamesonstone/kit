@@ -21,6 +21,36 @@ func (preparer *Preparer) approveDirenv(ctx context.Context, approval direnvAppr
 	if err != nil {
 		return err
 	}
+	if status.allowed == direnvDenied {
+		return fmt.Errorf("direnv explicitly denied %s. Only the operator can override this denial", approval.path)
+	}
+	if status.allowed == direnvNotAllowed {
+		if err := preparer.requireDirenvVersion(ctx, approval); err != nil {
+			return err
+		}
+	}
+	if direnvStoreLockSupported {
+		dir, skipLock, err := preparePinnedDirenvStore(status.configDir, status.allowed == direnvAllowed)
+		if err != nil {
+			return err
+		}
+		// A missing modern store cannot contain a provisional Kit approval.
+		if !skipLock {
+			release, err := lockDirenvApprovalStore(ctx, dir)
+			if err != nil {
+				return fmt.Errorf("lock direnv approval store: %w", err)
+			}
+			defer release()
+			lockedStatus, err := preparer.direnvStatus(ctx, approval)
+			if err != nil {
+				return err
+			}
+			if lockedStatus.configDir != status.configDir {
+				return errors.New("direnv configuration changed during approval; retry")
+			}
+			status = lockedStatus
+		}
+	}
 	switch status.allowed {
 	case direnvAllowed:
 		_, err := approval.validatedAllowKey()
@@ -72,14 +102,46 @@ func direnvPathHash(path string) hash.Hash {
 }
 
 func direnvAllowDir(configDir string) (string, error) {
+	if !filepath.IsAbs(configDir) {
+		return "", errors.New("direnv data and config directories must be absolute")
+	}
+	return direnvDataAllowDir()
+}
+
+func direnvDataAllowDir() (string, error) {
 	data := os.Getenv("XDG_DATA_HOME")
 	if data == "" {
 		data = filepath.Join(os.Getenv("HOME"), ".local", "share")
 	}
-	if !filepath.IsAbs(data) || !filepath.IsAbs(configDir) {
+	if !filepath.IsAbs(data) {
 		return "", errors.New("direnv data and config directories must be absolute")
 	}
 	return filepath.Join(data, "direnv", "allow"), nil
+}
+
+// Prepare the lock directory without migrating or masking a legacy store.
+// An already-allowed loader can proceed without an absent modern store.
+func preparePinnedDirenvStore(configDir string, alreadyAllowed bool) (dir string, skipLock bool, err error) {
+	dir, err = direnvDataAllowDir()
+	if err != nil {
+		return "", false, err
+	}
+	if _, err := os.Lstat(dir); errors.Is(err, os.ErrNotExist) {
+		if alreadyAllowed {
+			return dir, true, nil
+		}
+		if !filepath.IsAbs(configDir) {
+			return "", false, errors.New("direnv data and config directories must be absolute")
+		}
+		if _, legacyErr := os.Lstat(filepath.Join(configDir, "allow")); legacyErr == nil {
+			return dir, true, nil
+		} else if !errors.Is(legacyErr, os.ErrNotExist) {
+			return "", false, legacyErr
+		}
+	} else if err != nil {
+		return "", false, err
+	}
+	return dir, false, makeTrustedDir(dir)
 }
 
 // publishDirenvAllow implements only the exact v2.37.1 store contract. Never

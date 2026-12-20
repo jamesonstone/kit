@@ -84,6 +84,9 @@ func (preparer *Preparer) planDirenv(ctx context.Context, target DirenvTarget, t
 			source: filepath.Join(resolvedPath(location.PrimaryPath), ".envrc"), trust: trust,
 		}
 		if approval.trust == direnvSourceApproved {
+			if !direnvStoreLockSupported {
+				return direnvApproval{}, fmt.Errorf("automatic source approval is unsupported on this platform; use native direnv allow")
+			}
 			_, err := preparer.validatedSourceApproval(ctx, approval)
 			return approval, err
 		}

@@ -85,7 +85,8 @@ for changed bytes until the operator approves that revision at the source.
 Concurrent Kit source approvals in the same native store serialize publication,
 final validation, and rollback. A rejected attempt cleans up only its own new
 record; another Kit invocation cannot report success on that provisional record.
-The lock coordinates Kit invocations, not independent native direnv commands.
+The lock coordinates both Kit approval modes on supported platforms, not
+independent native direnv commands.
 
 The path-specific native deny records are not removed or copied. A source deny
 blocks later Kit preparation, including preparation of an already allowed
