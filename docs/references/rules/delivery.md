@@ -55,6 +55,7 @@ read_policy_default: conditional
 - Discover the default branch and fetch it; never assume `main`. Create the lane with `git worktree add -b <issue-id> <path> origin/<base>`, or reuse the worktree already registered for that branch.
 - Never create worktrees inside a repository. Use a detached `PR-<number>` worktree only for read-only inspection.
 - Link the primary checkout's `.env` and `.envrc` into a writable worktree as symlinks when they exist; never copy or overwrite environment files.
+- Before starting a runtime in a user-enrolled worktree, verify and prepare its direnv approval with `kit config worktree-env <primary-checkout> <worktree>`. Rungrid performs this check for repository overrides.
 - Never stash, reset, clean, force-remove, or delete branches to make a worktree operation succeed. Refs, remotes, configuration, and stash are shared across worktrees.
 
 ### Primary Checkout
