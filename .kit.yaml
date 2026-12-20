@@ -126,7 +126,7 @@ registry:
         - kind: ruleset
           slug: shell-environment
           path: docs/references/rules/shell-environment.md
-          installed_hash: sha256:b2e0f2a297bbf0ac4cdc9847f51887ecc1165517f33726755b08b609a88c31b9
+          installed_hash: sha256:9a3c9a644f86bd29a6ad4b784d11f26eb651268ed4915a5ae2dd6eef032843e3
           state: managed
         - kind: ruleset
           slug: slack-read-only
