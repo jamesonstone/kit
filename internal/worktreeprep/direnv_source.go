@@ -146,12 +146,23 @@ func (preparer *Preparer) approveDirenvFromSource(ctx context.Context, approval 
 	if err != nil {
 		return err
 	}
-	return publishValidatedSourceApproval(record, approval.path, func() (direnvSourceApproval, error) {
+	return publishValidatedSourceApproval(ctx, record, approval.path, func() (direnvSourceApproval, error) {
 		return preparer.validatedSourceApproval(ctx, approval)
 	})
 }
 
-func publishValidatedSourceApproval(record direnvSourceApproval, path string, validate func() (direnvSourceApproval, error)) error {
+func publishValidatedSourceApproval(ctx context.Context, record direnvSourceApproval, path string, validate func() (direnvSourceApproval, error)) error {
+	dir, err := direnvAllowDir(record.configDir)
+	if err != nil {
+		return err
+	}
+	// An explicit primary marker was verified in this existing store. Hold
+	// the lock across publication, final validation, and any rollback.
+	release, err := lockDirenvApprovalStore(ctx, dir)
+	if err != nil {
+		return fmt.Errorf("lock direnv approval store: %w", err)
+	}
+	defer release()
 	created, err := publishDirenvAllow(record.configDir, path, record.targetKey)
 	if err != nil {
 		return fmt.Errorf("approve %s with direnv: %w", path, err)

@@ -82,6 +82,11 @@ can use source approval. Compute the source key and destination key from the
 same file read. Respect native denies for both paths and inherit no approval
 for changed bytes until the operator approves that revision at the source.
 
+Concurrent Kit source approvals in the same native store serialize publication,
+final validation, and rollback. A rejected attempt cleans up only its own new
+record; another Kit invocation cannot report success on that provisional record.
+The lock coordinates Kit invocations, not independent native direnv commands.
+
 The path-specific native deny records are not removed or copied. A source deny
 blocks later Kit preparation, including preparation of an already allowed
 worktree. It does not retroactively revoke native worktree approval. Use native

@@ -1,4 +1,4 @@
-//go:build unix
+//go:build darwin || linux || dragonfly || freebsd || netbsd || openbsd
 
 package worktreeprep
 
@@ -131,22 +131,25 @@ func TestPublishValidatedSourceApprovalRollsBackOnlyNewRecords(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := makeTrustedDir(dir); err != nil {
+		t.Fatal(err)
+	}
 	marker := filepath.Join(dir, key)
 	reject := func() (direnvSourceApproval, error) {
 		return direnvSourceApproval{}, fmt.Errorf("final loader validation rejected")
 	}
 	accept := func() (direnvSourceApproval, error) { return record, nil }
 
-	if err := publishValidatedSourceApproval(record, path, reject); err == nil {
+	if err := publishValidatedSourceApproval(t.Context(), record, path, reject); err == nil {
 		t.Fatal("expected final validation to reject new approval")
 	}
 	if _, err := os.Lstat(marker); !os.IsNotExist(err) {
 		t.Fatalf("new approval survived rejection: %v", err)
 	}
-	if err := publishValidatedSourceApproval(record, path, accept); err != nil {
+	if err := publishValidatedSourceApproval(t.Context(), record, path, accept); err != nil {
 		t.Fatal(err)
 	}
-	if err := publishValidatedSourceApproval(record, path, reject); err == nil {
+	if err := publishValidatedSourceApproval(t.Context(), record, path, reject); err == nil {
 		t.Fatal("expected final validation to reject despite existing approval")
 	}
 	if content, err := os.ReadFile(marker); err != nil || string(content) != path+"\n" {
