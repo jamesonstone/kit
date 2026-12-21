@@ -70,6 +70,10 @@ result stays diffable, readable, and ready for a later spec-to-SVG renderer.
   `.env` / `.envrc` into this lane.
 - Golden-example delays equal `(phase - 1) * 0.35s` so response follows the
   partner call.
+- Diagram-scoped prefixes (`oi` for `order-intake`) keep class, marker, and
+  path IDs unique on a multi-diagram page.
+- Presentation attributes keep the golden SVG readable if GitHub Markdown
+  strips `<style>`.
 
 ## DISCOVERIES
 
@@ -77,23 +81,27 @@ result stays diffable, readable, and ready for a later spec-to-SVG renderer.
   nodes. The shipped example routes those edges around the nodes.
 - Headless Chrome rendered the golden SVG. Reduced-motion behavior was checked
   from the CSS source, not from a live media-query toggle in the browser.
+- A later Chrome pass with `--force-prefers-reduced-motion` hid packets and
+  left solid arrows. A style-stripped render stayed readable from presentation
+  attributes.
 
 ## VALIDATION
 
-Observed on the GH-329 worktree after the review follow-up:
+Observed on the GH-329 worktree after the prefix and fallback refinement:
 
 - PASS: `gofmt -l .` printed nothing.
 - PASS: `make vet`.
 - PASS: `make lint` (`golangci-lint` 2.11.0) reported 0 issues.
 - PASS: `go test ./... -count=1`, including `TestArchitectureDiagramsInstallsByDefaultAcrossGenerations`, `TestArchitectureDiagramsRuleAndGoldenSVG`, `TestShippedRulesKeepTheirInvariants`, and `TestUniversalContract*`.
 - PASS: `make build`.
+- PASS: targeted `kit reconcile --file .kit.yaml --file docs/references/rules/architecture-diagrams.md` updated only the installed hash.
 - PASS: `KIT_USAGE_DISABLED=1 ./bin/kit check --project` with the existing non-blocking `docs/references/README.md` advisory.
 - PASS: `KIT_USAGE_DISABLED=1 ./bin/kit check 0112-architecture-diagrams`.
 - PASS: `git diff --check`.
-- PASS: headless Chrome screenshot of the golden SVG after layout repair.
-- Fresh-context review: PASS on the uncommitted worktree snapshot. Follow-up review PASS after `aria-hidden` packets and phase-ordered delays.
-- Hosted PR CI: not run yet.
-- Not checked: live `prefers-reduced-motion` toggle in a browser; agent compliance on a real architecture task; downstream `kit reconcile` in a consumer repository.
+- PASS: headless Chrome screenshots of the scoped golden SVG, the style-stripped fallback, and `--force-prefers-reduced-motion`.
+- Fresh-context review: PASS on the uncommitted refinement snapshot covering the scoped prefix, stagger formula, routing hints, bidirectional guidance, typography, GitHub fallback, golden SVG, tests, and hash.
+- Hosted PR CI: not run yet on the refinement head.
+- Not checked: downstream `kit reconcile` in a consumer repository.
 
 ## OUTCOME
 

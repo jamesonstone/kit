@@ -31,7 +31,7 @@ registry:
         - kind: ruleset
           slug: architecture-diagrams
           path: docs/references/rules/architecture-diagrams.md
-          installed_hash: sha256:6a4a219ba05a4de87748b48037c011a1a0315062f1d8c80a83c9709d2c8b067f
+          installed_hash: sha256:c4b807f70723581c0668f284fd4ce44b7899b8348e866c7c0ae176f4ffda85ae
           state: managed
         - kind: ruleset
           slug: asd-ste100

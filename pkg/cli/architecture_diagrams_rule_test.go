@@ -32,6 +32,11 @@ func TestArchitectureDiagramsRuleAndGoldenSVG(t *testing.T) {
 		"offset-path",
 		"animateMotion",
 		"prefers-reduced-motion: reduce",
+		"(phase - 1) * 0.35s",
+		"waypoints",
+		"fromSide",
+		"bidirectional",
+		"GitHub Markdown strips",
 	} {
 		if !strings.Contains(ruleset.Body, marker) {
 			t.Errorf("rule missing %q", marker)
@@ -76,14 +81,18 @@ func assertGoldenArchitectureSVG(t *testing.T, svg string) {
 	}
 	for _, marker := range []string{
 		`rx="10"`,
-		`marker-end="url(#ad-arrow-sync)"`,
+		`marker-end="url(#oi-arrow-sync)"`,
+		`id="oi-path-request"`,
 		`stroke-dasharray: 7 9`,
-		`@keyframes ad-march`,
+		`@keyframes oi-march`,
 		`offset-path: path(`,
 		`animation-delay: 1.75s`,
 		`aria-hidden="true"`,
 		`@media (prefers-reduced-motion: reduce)`,
-		`.ad-packet { display: none; animation: none; }`,
+		`.oi-packet { display: none; animation: none; }`,
+		`font-size="13"`,
+		`font-size="10"`,
+		`fill="#FFFFFF"`,
 		`#1D4ED8`,
 		`#B45309`,
 		`#047857`,

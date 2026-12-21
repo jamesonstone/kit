@@ -124,6 +124,8 @@ var ruleInvariants = map[string][]string{
 		"Do not use force-directed layout, physics, or random jitter",
 		"prefers-reduced-motion: reduce",
 		"Do not invent services to fill a layout",
+		"(phase - 1) * 0.35s",
+		"GitHub Markdown strips",
 	},
 }
 

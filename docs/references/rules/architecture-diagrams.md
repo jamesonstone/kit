@@ -70,6 +70,8 @@ edges:
     flow: sync
     direction: forward
     path: orthogonal
+    fromSide: right
+    toSide: left
     phase: 1
 ```
 
@@ -85,23 +87,29 @@ Optional fields:
 - `nodes[].group`
 - `edges[].path`: `orthogonal` or `cubic`
 - `edges[].phase`: integer sequence step for staggered animation
+- `edges[].waypoints`: list of `[x, y]` routing points between the endpoints
+- `edges[].fromSide` and `edges[].toSide`: `top`, `right`, `bottom`, or `left`
 - `edges[].label` only when the edge meaning is not obvious from `flow`
 
 Allowed `flow` values: `sync`, `async`, `storage`, `external`.
 Allowed `direction` values: `forward`, `reverse`, `bidirectional`.
 Allowed `kind` values: `client`, `service`, `worker`, `queue`, `store`, `external`, or a project term that maps to one of those roles.
 
+Prefer two directed edges with separate `phase` steps for request and response. When one `bidirectional` edge is used, draw double arrowheads with `marker-start` and `marker-end`, and keep motion static or neutral so agents do not diverge.
+
 Keep identifiers stable across edits. Diff the graph, then update the SVG to match it.
 
 ### Visual Grammar And Design Tokens
 
 - Render a static inline SVG with an explicit `viewBox`. Set `width` and `height` to the viewBox size or omit them and let CSS size the SVG.
+- Derive a short prefix from `diagram.id`. Use that prefix on CSS class names, `<marker>` IDs, `<defs>` path IDs, and keyframe names so two diagrams on one page never collide. The golden `order-intake` diagram uses `oi`.
 - Place every node and group at fixed coordinates from the graph. Do not use force-directed layout, physics, or random jitter.
 - Draw component nodes as rounded rectangles (`rx` 8 to 12). Put the label inside the node. Keep labels short.
 - Draw groups as subtle containers behind nodes. Use a quiet fill and a hairline stroke. Put the group label in the container, not on an edge.
-- Draw connectors as orthogonal elbow `<path>` values or smooth cubic Bézier `<path>` values. End each directed edge with a clean arrowhead marker.
+- Draw connectors as orthogonal elbow `<path>` values or smooth cubic Bézier `<path>` values. Honor `fromSide`, `toSide`, and `waypoints` when present. End each directed edge with a clean arrowhead marker.
 - Keep nodes and base connector strokes static. Animate only the flow overlay.
-- Use crisp system or Inter-like typography. Body labels stay at 12 to 13 px. Group labels stay at 11 px.
+- Use crisp system or Inter-like typography. Node `kind` labels stay at 10 px. Body labels stay at 12 to 13 px. Group labels stay at 11 px, uppercase, and short enough to fit inside the container width.
+- When an edge label is needed, use 10 to 11 px muted text with a `#FFFFFF` halo or pill so it stays readable over lines and does not cross nodes.
 - Keep at least 16 px between nodes, and keep connectors from crossing labels.
 - Include a compact legend when more than one flow type appears.
 
@@ -127,7 +135,7 @@ Keep text and stroke contrast readable on the canvas. Pair color with labels or 
 - Show direction with arrowheads plus motion along the path.
 - March a dashed overlay with `stroke-dasharray` and a continuous `stroke-dashoffset` keyframe animation.
 - Optionally send a small packet dot along the same path with CSS `offset-path` or SVG `<animateMotion>`.
-- Stagger `animation-delay` or `begin` by `phase` when the diagram shows request and response, or a multi-step sequence.
+- Default stagger delay is `(phase - 1) * 0.35s` for `animation-delay` or `begin`.
 - Give every animated diagram a `@media (prefers-reduced-motion: reduce)` rule that stops dash motion, hides packets, and leaves the static arrows visible.
 - If the renderer uses SMIL `<animateMotion>`, hide those packets under reduced motion. SMIL does not pause from that media query by itself.
 - Do not animate node position, group size, or layout.
@@ -137,12 +145,14 @@ Keep text and stroke contrast readable on the canvas. Pair color with labels or 
 - Inline the SVG in HTML or Markdown that can host SVG. Do not replace the golden grammar with a screenshot unless the host cannot render SVG.
 - Give the SVG `role="img"`, a `<title>`, and a `<desc>` that names the flow in text.
 - Keep decorative packets out of the accessibility tree with `aria-hidden` when the host allows it.
-- Scope CSS class names so two diagrams on one page do not clash.
+- Scope CSS class names, marker IDs, path IDs, and keyframe names with the diagram prefix.
+- GitHub Markdown strips `<style>` and SMIL animation in README SVGs. Put basic presentation attributes (`fill`, `stroke`, `stroke-width`, `font-family`, `font-size`) on elements so the diagram stays readable as a static figure when `<style>` is stripped. HTML pages still render the full animation.
 
 ## Anti-Patterns
 
 - Drawing first and inventing the graph afterward.
 - Force-directed, physics, or auto-layout diagrams that move between renders.
+- Reusing generic class, marker, or path IDs across diagrams on one page.
 - Overlapping labels, connectors that run through node text, or arrows with no direction.
 - Unverified components, stores, or vendors that the repository does not contain.
 - Rainbow palettes, glow stacks, drop shadows, or motion on the nodes themselves.
@@ -157,11 +167,13 @@ Before completing diagram work, verify:
 - The declarative graph exists and every SVG node and edge maps to a graph id.
 - Every node and edge is supported by repository evidence, or marked unknown or proposed.
 - The SVG parses, has a `viewBox`, and uses fixed node coordinates.
+- Class names, marker IDs, path IDs, and keyframe names use the diagram prefix.
 - Nodes are rounded rectangles. Groups are subtle containers. Connectors are orthogonal or cubic paths with arrowheads.
 - Flow colors match the token table or the project's documented palette, and a legend is present when needed.
 - Base connectors and nodes stay static. Directional motion uses marching dashes, traveling packets, or both.
-- Sequence phases, when used, stagger in the order of the graph.
+- Sequence phases, when used, stagger by `(phase - 1) * 0.35s`.
 - `prefers-reduced-motion: reduce` stops animation and leaves a readable static diagram.
+- Presentation attributes keep the diagram readable if `<style>` is stripped.
 - Labels do not overlap nodes, edges, or each other.
 - The `<title>` and `<desc>` describe the same system as the drawing.
 
@@ -224,6 +236,9 @@ edges:
     flow: sync
     direction: forward
     path: orthogonal
+    fromSide: right
+    toSide: left
+    waypoints: [[214, 184], [214, 90]]
     phase: 1
   - id: persist
     from: api
@@ -231,6 +246,8 @@ edges:
     flow: storage
     direction: forward
     path: orthogonal
+    fromSide: right
+    toSide: left
     phase: 2
   - id: publish
     from: api
@@ -238,6 +255,9 @@ edges:
     flow: async
     direction: forward
     path: orthogonal
+    fromSide: bottom
+    toSide: top
+    waypoints: [[330, 188], [530, 188]]
     phase: 3
   - id: consume
     from: queue
@@ -245,6 +265,8 @@ edges:
     flow: async
     direction: forward
     path: orthogonal
+    fromSide: left
+    toSide: right
     phase: 4
   - id: partner-call
     from: worker
@@ -252,6 +274,9 @@ edges:
     flow: external
     direction: forward
     path: cubic
+    fromSide: bottom
+    toSide: bottom
+    waypoints: [[330, 328], [790, 328]]
     phase: 5
   - id: response
     from: api
@@ -259,119 +284,122 @@ edges:
     flow: sync
     direction: forward
     path: orthogonal
+    fromSide: left
+    toSide: right
+    waypoints: [[222, 106], [222, 212]]
     phase: 6
 ```
 
-Canonical golden example. This SVG is self-contained. Nodes stay static. Dashes march. Packets follow each path. Reduced-motion CSS pauses the motion.
+Canonical golden example. Prefix `oi` scopes classes, markers, and paths. Nodes stay static. Dashes march. Packets follow each path. Reduced-motion CSS pauses the motion. Presentation attributes keep a static figure if `<style>` is stripped.
 
 ```svg
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="golden-title golden-desc">
-  <title id="golden-title">Order intake architecture with directional data flow</title>
-  <desc id="golden-desc">A browser sends a synchronous request to an API. The API writes to Postgres, publishes to a queue, a worker consumes the event, and the worker calls a partner API. A staggered response returns to the browser.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 400" width="920" height="400" role="img" aria-labelledby="oi-title oi-desc">
+  <title id="oi-title">Order intake architecture with directional data flow</title>
+  <desc id="oi-desc">A browser sends a synchronous request to an API. The API writes to Postgres, publishes to a queue, a worker consumes the event, and the worker calls a partner API. A staggered response returns to the browser.</desc>
   <style>
-    .ad-canvas { fill: #FFFFFF; }
-    .ad-group { fill: #F5F5F5; stroke: #D4D4D4; stroke-width: 1; }
-    .ad-group-label { fill: #525252; font: 600 11px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em; }
-    .ad-node { fill: #FFFFFF; stroke: #171717; stroke-width: 1.25; }
-    .ad-node-label { fill: #171717; font: 600 13px Inter, ui-sans-serif, system-ui, sans-serif; }
-    .ad-node-kind { fill: #525252; font: 500 10px Inter, ui-sans-serif, system-ui, sans-serif; }
-    .ad-edge { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-    .ad-edge-base { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.28; }
-    .ad-flow { stroke-dasharray: 7 9; animation: ad-march 1.1s linear infinite; }
-    .ad-sync { stroke: #1D4ED8; }
-    .ad-async { stroke: #B45309; }
-    .ad-storage { stroke: #047857; }
-    .ad-external { stroke: #6D28D9; }
-    .ad-packet { offset-rotate: 0deg; animation: ad-travel 2.2s linear infinite; }
-    .ad-packet-sync { fill: #1D4ED8; }
-    .ad-packet-async { fill: #B45309; }
-    .ad-packet-storage { fill: #047857; }
-    .ad-packet-external { fill: #6D28D9; }
-    .ad-legend { fill: #525252; font: 500 11px Inter, ui-sans-serif, system-ui, sans-serif; }
-    @keyframes ad-march { to { stroke-dashoffset: -16; } }
-    @keyframes ad-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+    .oi-canvas { fill: #FFFFFF; }
+    .oi-group { fill: #F5F5F5; stroke: #D4D4D4; stroke-width: 1; }
+    .oi-group-label { fill: #525252; font: 600 11px Inter, ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.04em; }
+    .oi-node { fill: #FFFFFF; stroke: #171717; stroke-width: 1.25; }
+    .oi-node-label { fill: #171717; font: 600 13px Inter, ui-sans-serif, system-ui, sans-serif; }
+    .oi-node-kind { fill: #525252; font: 500 10px Inter, ui-sans-serif, system-ui, sans-serif; }
+    .oi-edge { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .oi-edge-base { fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; opacity: 0.28; }
+    .oi-flow { stroke-dasharray: 7 9; animation: oi-march 1.1s linear infinite; }
+    .oi-sync { stroke: #1D4ED8; }
+    .oi-async { stroke: #B45309; }
+    .oi-storage { stroke: #047857; }
+    .oi-external { stroke: #6D28D9; }
+    .oi-packet { opacity: 1; offset-rotate: 0deg; animation: oi-travel 2.2s linear infinite; }
+    .oi-packet-sync { fill: #1D4ED8; }
+    .oi-packet-async { fill: #B45309; }
+    .oi-packet-storage { fill: #047857; }
+    .oi-packet-external { fill: #6D28D9; }
+    .oi-legend { fill: #525252; font: 500 11px Inter, ui-sans-serif, system-ui, sans-serif; }
+    @keyframes oi-march { to { stroke-dashoffset: -16; } }
+    @keyframes oi-travel { from { offset-distance: 0%; } to { offset-distance: 100%; } }
     @media (prefers-reduced-motion: reduce) {
-      .ad-flow { animation: none; stroke-dasharray: none; }
-      .ad-packet { display: none; animation: none; }
+      .oi-flow { animation: none; stroke-dasharray: none; }
+      .oi-packet { display: none; animation: none; }
     }
   </style>
   <defs>
-    <marker id="ad-arrow-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="oi-arrow-sync" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#1D4ED8"/>
     </marker>
-    <marker id="ad-arrow-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="oi-arrow-async" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#B45309"/>
     </marker>
-    <marker id="ad-arrow-storage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="oi-arrow-storage" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#047857"/>
     </marker>
-    <marker id="ad-arrow-external" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+    <marker id="oi-arrow-external" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
       <path d="M 0 0 L 10 5 L 0 10 z" fill="#6D28D9"/>
     </marker>
   </defs>
-  <rect class="ad-canvas" x="0" y="0" width="920" height="400"/>
-  <rect class="ad-group" x="20" y="20" width="190" height="320" rx="12"/>
-  <text class="ad-group-label" x="36" y="42">CLIENT</text>
-  <rect class="ad-group" x="230" y="20" width="430" height="320" rx="12"/>
-  <text class="ad-group-label" x="246" y="42">APPLICATION</text>
-  <rect class="ad-group" x="680" y="20" width="220" height="320" rx="12"/>
-  <text class="ad-group-label" x="696" y="42">DATA AND PARTNERS</text>
+  <rect class="oi-canvas" x="0" y="0" width="920" height="400" fill="#FFFFFF"/>
+  <rect class="oi-group" x="20" y="20" width="190" height="320" rx="12" fill="#F5F5F5" stroke="#D4D4D4" stroke-width="1"/>
+  <text class="oi-group-label" x="36" y="42" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600">CLIENT</text>
+  <rect class="oi-group" x="230" y="20" width="430" height="320" rx="12" fill="#F5F5F5" stroke="#D4D4D4" stroke-width="1"/>
+  <text class="oi-group-label" x="246" y="42" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600">APPLICATION</text>
+  <rect class="oi-group" x="680" y="20" width="220" height="320" rx="12" fill="#F5F5F5" stroke="#D4D4D4" stroke-width="1"/>
+  <text class="oi-group-label" x="696" y="42" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="600">DATA AND PARTNERS</text>
 
-  <path class="ad-edge-base ad-sync" d="M 185 184 H 214 V 90 H 255"/>
-  <path class="ad-edge ad-flow ad-sync" d="M 185 184 H 214 V 90 H 255" marker-end="url(#ad-arrow-sync)"/>
-  <circle class="ad-packet ad-packet-sync" r="4" aria-hidden="true" style="offset-path: path('M 185 184 H 214 V 90 H 255')"/>
+  <path id="oi-path-request-base" class="oi-edge-base oi-sync" d="M 185 184 H 214 V 90 H 255" fill="none" stroke="#1D4ED8" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-request" class="oi-edge oi-flow oi-sync" d="M 185 184 H 214 V 90 H 255" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#oi-arrow-sync)"/>
+  <circle class="oi-packet oi-packet-sync" cx="214" cy="90" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 185 184 H 214 V 90 H 255')"/>
 
-  <path class="ad-edge-base ad-sync" d="M 255 106 H 222 V 212 H 185"/>
-  <path class="ad-edge ad-flow ad-sync" d="M 255 106 H 222 V 212 H 185" marker-end="url(#ad-arrow-sync)" style="animation-delay: 1.75s"/>
-  <circle class="ad-packet ad-packet-sync" r="4" aria-hidden="true" style="offset-path: path('M 255 106 H 222 V 212 H 185'); animation-delay: 1.75s"/>
+  <path id="oi-path-response-base" class="oi-edge-base oi-sync" d="M 255 106 H 222 V 212 H 185" fill="none" stroke="#1D4ED8" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-response" class="oi-edge oi-flow oi-sync" d="M 255 106 H 222 V 212 H 185" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#oi-arrow-sync)" style="animation-delay: 1.75s"/>
+  <circle class="oi-packet oi-packet-sync" cx="222" cy="212" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 255 106 H 222 V 212 H 185'); animation-delay: 1.75s"/>
 
-  <path class="ad-edge-base ad-storage" d="M 405 98 H 715"/>
-  <path class="ad-edge ad-flow ad-storage" d="M 405 98 H 715" marker-end="url(#ad-arrow-storage)" style="animation-delay: 0.35s"/>
-  <circle class="ad-packet ad-packet-storage" r="4" aria-hidden="true" style="offset-path: path('M 405 98 H 715'); animation-delay: 0.35s"/>
+  <path id="oi-path-persist-base" class="oi-edge-base oi-storage" d="M 405 98 H 715" fill="none" stroke="#047857" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-persist" class="oi-edge oi-flow oi-storage" d="M 405 98 H 715" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#oi-arrow-storage)" style="animation-delay: 0.35s"/>
+  <circle class="oi-packet oi-packet-storage" cx="560" cy="98" r="4" fill="#047857" opacity="0" aria-hidden="true" style="offset-path: path('M 405 98 H 715'); animation-delay: 0.35s"/>
 
-  <path class="ad-edge-base ad-async" d="M 330 126 V 188 H 530 V 250"/>
-  <path class="ad-edge ad-flow ad-async" d="M 330 126 V 188 H 530 V 250" marker-end="url(#ad-arrow-async)" style="animation-delay: 0.7s"/>
-  <circle class="ad-packet ad-packet-async" r="4" aria-hidden="true" style="offset-path: path('M 330 126 V 188 H 530 V 250'); animation-delay: 0.7s"/>
+  <path id="oi-path-publish-base" class="oi-edge-base oi-async" d="M 330 126 V 188 H 530 V 250" fill="none" stroke="#B45309" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-publish" class="oi-edge oi-flow oi-async" d="M 330 126 V 188 H 530 V 250" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#oi-arrow-async)" style="animation-delay: 0.7s"/>
+  <circle class="oi-packet oi-packet-async" cx="530" cy="188" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 330 126 V 188 H 530 V 250'); animation-delay: 0.7s"/>
 
-  <path class="ad-edge-base ad-async" d="M 455 278 H 405"/>
-  <path class="ad-edge ad-flow ad-async" d="M 455 278 H 405" marker-end="url(#ad-arrow-async)" style="animation-delay: 1.05s"/>
-  <circle class="ad-packet ad-packet-async" r="4" aria-hidden="true" style="offset-path: path('M 455 278 H 405'); animation-delay: 1.05s"/>
+  <path id="oi-path-consume-base" class="oi-edge-base oi-async" d="M 455 278 H 405" fill="none" stroke="#B45309" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-consume" class="oi-edge oi-flow oi-async" d="M 455 278 H 405" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#oi-arrow-async)" style="animation-delay: 1.05s"/>
+  <circle class="oi-packet oi-packet-async" cx="430" cy="278" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 455 278 H 405'); animation-delay: 1.05s"/>
 
-  <path class="ad-edge-base ad-external" d="M 330 306 C 330 328, 790 328, 790 306"/>
-  <path class="ad-edge ad-flow ad-external" d="M 330 306 C 330 328, 790 328, 790 306" marker-end="url(#ad-arrow-external)" style="animation-delay: 1.4s"/>
-  <circle class="ad-packet ad-packet-external" r="4" aria-hidden="true" style="offset-path: path('M 330 306 C 330 328, 790 328, 790 306'); animation-delay: 1.4s"/>
+  <path id="oi-path-partner-base" class="oi-edge-base oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-partner" class="oi-edge oi-flow oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" marker-end="url(#oi-arrow-external)" style="animation-delay: 1.4s"/>
+  <circle class="oi-packet oi-packet-external" cx="560" cy="328" r="4" fill="#6D28D9" opacity="0" aria-hidden="true" style="offset-path: path('M 330 306 C 330 328, 790 328, 790 306'); animation-delay: 1.4s"/>
 
-  <rect class="ad-node" x="45" y="168" width="140" height="56" rx="10"/>
-  <text class="ad-node-label" x="115" y="192" text-anchor="middle">Browser</text>
-  <text class="ad-node-kind" x="115" y="208" text-anchor="middle">client</text>
+  <rect class="oi-node" x="45" y="168" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="115" y="192" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Browser</text>
+  <text class="oi-node-kind" x="115" y="208" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">client</text>
 
-  <rect class="ad-node" x="255" y="70" width="150" height="56" rx="10"/>
-  <text class="ad-node-label" x="330" y="94" text-anchor="middle">Orders API</text>
-  <text class="ad-node-kind" x="330" y="110" text-anchor="middle">service</text>
+  <rect class="oi-node" x="255" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="330" y="94" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Orders API</text>
+  <text class="oi-node-kind" x="330" y="110" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">service</text>
 
-  <rect class="ad-node" x="255" y="250" width="150" height="56" rx="10"/>
-  <text class="ad-node-label" x="330" y="274" text-anchor="middle">Fulfillment</text>
-  <text class="ad-node-kind" x="330" y="290" text-anchor="middle">worker</text>
+  <rect class="oi-node" x="255" y="250" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="330" y="274" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Fulfillment</text>
+  <text class="oi-node-kind" x="330" y="290" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">worker</text>
 
-  <rect class="ad-node" x="455" y="250" width="150" height="56" rx="10"/>
-  <text class="ad-node-label" x="530" y="274" text-anchor="middle">Order events</text>
-  <text class="ad-node-kind" x="530" y="290" text-anchor="middle">queue</text>
+  <rect class="oi-node" x="455" y="250" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="530" y="274" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Order events</text>
+  <text class="oi-node-kind" x="530" y="290" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">queue</text>
 
-  <rect class="ad-node" x="715" y="70" width="150" height="56" rx="10"/>
-  <text class="ad-node-label" x="790" y="94" text-anchor="middle">Postgres</text>
-  <text class="ad-node-kind" x="790" y="110" text-anchor="middle">store</text>
+  <rect class="oi-node" x="715" y="70" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="790" y="94" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Postgres</text>
+  <text class="oi-node-kind" x="790" y="110" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">store</text>
 
-  <rect class="ad-node" x="715" y="250" width="150" height="56" rx="10"/>
-  <text class="ad-node-label" x="790" y="274" text-anchor="middle">Partner API</text>
-  <text class="ad-node-kind" x="790" y="290" text-anchor="middle">external</text>
+  <rect class="oi-node" x="715" y="250" width="150" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
+  <text class="oi-node-label" x="790" y="274" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Partner API</text>
+  <text class="oi-node-kind" x="790" y="290" text-anchor="middle" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="10" font-weight="500">external</text>
 
   <circle cx="36" cy="364" r="5" fill="#1D4ED8"/>
-  <text class="ad-legend" x="48" y="368">sync request/response</text>
+  <text class="oi-legend" x="48" y="368" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="500">sync request/response</text>
   <circle cx="210" cy="364" r="5" fill="#B45309"/>
-  <text class="ad-legend" x="222" y="368">async event/stream</text>
+  <text class="oi-legend" x="222" y="368" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="500">async event/stream</text>
   <circle cx="384" cy="364" r="5" fill="#047857"/>
-  <text class="ad-legend" x="396" y="368">storage/persistence</text>
+  <text class="oi-legend" x="396" y="368" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="500">storage/persistence</text>
   <circle cx="560" cy="364" r="5" fill="#6D28D9"/>
-  <text class="ad-legend" x="572" y="368">external integration</text>
+  <text class="oi-legend" x="572" y="368" fill="#525252" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="11" font-weight="500">external integration</text>
 </svg>
 ```
