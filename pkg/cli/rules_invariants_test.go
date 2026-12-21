@@ -119,6 +119,12 @@ var ruleInvariants = map[string][]string{
 		"Only when the user explicitly declares a real deadline",
 		"Never weaken merge authority",
 	},
+	"architecture-diagrams": {
+		"Write a compact, tool-neutral graph before any SVG",
+		"Do not use force-directed layout, physics, or random jitter",
+		"prefers-reduced-motion: reduce",
+		"Do not invent services to fill a layout",
+	},
 }
 
 func TestShippedRulesKeepTheirInvariants(t *testing.T) {
