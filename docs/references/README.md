@@ -14,6 +14,7 @@
 | --- | --- | --- |
 | `asd-ste100` | default | ASD-STE100 writing for agent explanations, with technical-content preservation and explicit style overrides. |
 | `agent-team-orchestration` | default | Safe, integrated, truthfully reported delegation using the host's native subagents. |
+| `architecture-diagrams` | default | Declarative architecture graphs rendered as static SVG with directional data-flow animation. |
 | `aws-agent-toolkit-guidance` | default | Verified AWS identity, current AWS guidance and tools, and no secret exposure. |
 | `backend-service-architecture` | default | Responsibility boundaries for routes, controllers, services, repositories, persistence adapters, and process shutdown. |
 | `ci-outage` | default | Human-approved manual merge bypass, backed by full local validation on the exact head, when hosted CI cannot run because of an outage or billing. |
