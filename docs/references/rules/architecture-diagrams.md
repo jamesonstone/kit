@@ -87,7 +87,7 @@ Optional fields:
 - `nodes[].group`
 - `edges[].path`: `orthogonal` or `cubic`
 - `edges[].phase`: integer sequence step for staggered animation
-- `edges[].waypoints`: list of `[x, y]` routing points between the endpoints
+- `edges[].waypoints`: list of `[x, y]` routing points between the endpoints; elbow vertices for `orthogonal`, Bézier control points for `cubic`
 - `edges[].fromSide` and `edges[].toSide`: `top`, `right`, `bottom`, or `left`
 - `edges[].label` only when the edge meaning is not obvious from `flow`
 
@@ -95,14 +95,14 @@ Allowed `flow` values: `sync`, `async`, `storage`, `external`.
 Allowed `direction` values: `forward`, `reverse`, `bidirectional`.
 Allowed `kind` values: `client`, `service`, `worker`, `queue`, `store`, `external`, or a project term that maps to one of those roles.
 
-Prefer two directed edges with separate `phase` steps for request and response. When one `bidirectional` edge is used, draw double arrowheads with `marker-start` and `marker-end`, and keep motion static or neutral so agents do not diverge.
+Prefer two directed edges with separate `phase` steps for request and response. When one `bidirectional` edge is used, draw double arrowheads with `marker-start` and `marker-end`, and keep motion static or neutral so agents do not diverge. For `reverse`, keep path geometry from `from` to `to`, use `marker-start` instead of `marker-end`, and reverse dash and packet motion with positive `stroke-dashoffset` and `offset-distance` from `100%` to `0%`.
 
 Keep identifiers stable across edits. Diff the graph, then update the SVG to match it.
 
 ### Visual Grammar And Design Tokens
 
 - Render a static inline SVG with an explicit `viewBox`. Set `width` and `height` to the viewBox size or omit them and let CSS size the SVG.
-- Derive a short prefix from `diagram.id`. Use that prefix on CSS class names, `<marker>` IDs, `<defs>` path IDs, and keyframe names so two diagrams on one page never collide. The golden `order-intake` diagram uses `oi`.
+- Derive a short prefix from `diagram.id`. Use that prefix on CSS class names, element IDs (`<title>`, `<desc>`, `<marker>`, `<path>`), and keyframe names so two diagrams on one page never collide. The golden `order-intake` diagram uses `oi`.
 - Place every node and group at fixed coordinates from the graph. Do not use force-directed layout, physics, or random jitter.
 - Draw component nodes as rounded rectangles (`rx` 8 to 12). Put the label inside the node. Keep labels short.
 - Draw groups as subtle containers behind nodes. Use a quiet fill and a hairline stroke. Put the group label in the container, not on an edge.
@@ -134,7 +134,7 @@ Keep text and stroke contrast readable on the canvas. Pair color with labels or 
 - Keep node boxes, labels, groups, and the faint base connector static.
 - Show direction with arrowheads plus motion along the path.
 - March a dashed overlay with `stroke-dasharray` and a continuous `stroke-dashoffset` keyframe animation.
-- Optionally send a small packet dot along the same path with CSS `offset-path` or SVG `<animateMotion>`.
+- Optionally send a small packet dot along the same path with CSS `offset-path` or SVG `<animateMotion>`. Use `cx="0" cy="0"` on SVG circles with CSS `offset-path` so it does not add a static offset.
 - Default stagger delay is `(phase - 1) * 0.35s` for `animation-delay` or `begin`.
 - Give every animated diagram a `@media (prefers-reduced-motion: reduce)` rule that stops dash motion, hides packets, and leaves the static arrows visible.
 - If the renderer uses SMIL `<animateMotion>`, hide those packets under reduced motion. SMIL does not pause from that media query by itself.
@@ -145,7 +145,7 @@ Keep text and stroke contrast readable on the canvas. Pair color with labels or 
 - Inline the SVG in HTML or Markdown that can host SVG. Do not replace the golden grammar with a screenshot unless the host cannot render SVG.
 - Give the SVG `role="img"`, a `<title>`, and a `<desc>` that names the flow in text.
 - Keep decorative packets out of the accessibility tree with `aria-hidden` when the host allows it.
-- Scope CSS class names, marker IDs, path IDs, and keyframe names with the diagram prefix.
+- Scope CSS class names, element IDs (`<title>`, `<desc>`, `<marker>`, `<path>`), and keyframe names with the diagram prefix.
 - GitHub Markdown strips `<style>` and SMIL animation in README SVGs. Put basic presentation attributes (`fill`, `stroke`, `stroke-width`, `font-family`, `font-size`) on elements so the diagram stays readable as a static figure when `<style>` is stripped. HTML pages still render the full animation.
 
 ## Anti-Patterns
@@ -164,10 +164,10 @@ Keep text and stroke contrast readable on the canvas. Pair color with labels or 
 
 Before completing diagram work, verify:
 
-- The declarative graph exists and every SVG node and edge maps to a graph id.
+- The declarative graph exists and every rendered node and edge corresponds 1:1 to a graph `id`.
 - Every node and edge is supported by repository evidence, or marked unknown or proposed.
 - The SVG parses, has a `viewBox`, and uses fixed node coordinates.
-- Class names, marker IDs, path IDs, and keyframe names use the diagram prefix.
+- Class names, element IDs (`<title>`, `<desc>`, `<marker>`, `<path>`), and keyframe names use the diagram prefix.
 - Nodes are rounded rectangles. Groups are subtle containers. Connectors are orthogonal or cubic paths with arrowheads.
 - Flow colors match the token table or the project's documented palette, and a legend is present when needed.
 - Base connectors and nodes stay static. Directional motion uses marching dashes, traveling packets, or both.
@@ -347,27 +347,27 @@ Canonical golden example. Prefix `oi` scopes classes, markers, and paths. Nodes 
 
   <path id="oi-path-request-base" class="oi-edge-base oi-sync" d="M 185 184 H 214 V 90 H 255" fill="none" stroke="#1D4ED8" stroke-width="2" opacity="0.28"/>
   <path id="oi-path-request" class="oi-edge oi-flow oi-sync" d="M 185 184 H 214 V 90 H 255" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#oi-arrow-sync)"/>
-  <circle class="oi-packet oi-packet-sync" cx="214" cy="90" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 185 184 H 214 V 90 H 255')"/>
+  <circle class="oi-packet oi-packet-sync" cx="0" cy="0" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 185 184 H 214 V 90 H 255')"/>
 
   <path id="oi-path-response-base" class="oi-edge-base oi-sync" d="M 255 106 H 222 V 212 H 185" fill="none" stroke="#1D4ED8" stroke-width="2" opacity="0.28"/>
   <path id="oi-path-response" class="oi-edge oi-flow oi-sync" d="M 255 106 H 222 V 212 H 185" fill="none" stroke="#1D4ED8" stroke-width="2" marker-end="url(#oi-arrow-sync)" style="animation-delay: 1.75s"/>
-  <circle class="oi-packet oi-packet-sync" cx="222" cy="212" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 255 106 H 222 V 212 H 185'); animation-delay: 1.75s"/>
+  <circle class="oi-packet oi-packet-sync" cx="0" cy="0" r="4" fill="#1D4ED8" opacity="0" aria-hidden="true" style="offset-path: path('M 255 106 H 222 V 212 H 185'); animation-delay: 1.75s"/>
 
   <path id="oi-path-persist-base" class="oi-edge-base oi-storage" d="M 405 98 H 715" fill="none" stroke="#047857" stroke-width="2" opacity="0.28"/>
   <path id="oi-path-persist" class="oi-edge oi-flow oi-storage" d="M 405 98 H 715" fill="none" stroke="#047857" stroke-width="2" marker-end="url(#oi-arrow-storage)" style="animation-delay: 0.35s"/>
-  <circle class="oi-packet oi-packet-storage" cx="560" cy="98" r="4" fill="#047857" opacity="0" aria-hidden="true" style="offset-path: path('M 405 98 H 715'); animation-delay: 0.35s"/>
+  <circle class="oi-packet oi-packet-storage" cx="0" cy="0" r="4" fill="#047857" opacity="0" aria-hidden="true" style="offset-path: path('M 405 98 H 715'); animation-delay: 0.35s"/>
 
   <path id="oi-path-publish-base" class="oi-edge-base oi-async" d="M 330 126 V 188 H 530 V 250" fill="none" stroke="#B45309" stroke-width="2" opacity="0.28"/>
   <path id="oi-path-publish" class="oi-edge oi-flow oi-async" d="M 330 126 V 188 H 530 V 250" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#oi-arrow-async)" style="animation-delay: 0.7s"/>
-  <circle class="oi-packet oi-packet-async" cx="530" cy="188" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 330 126 V 188 H 530 V 250'); animation-delay: 0.7s"/>
+  <circle class="oi-packet oi-packet-async" cx="0" cy="0" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 330 126 V 188 H 530 V 250'); animation-delay: 0.7s"/>
 
   <path id="oi-path-consume-base" class="oi-edge-base oi-async" d="M 455 278 H 405" fill="none" stroke="#B45309" stroke-width="2" opacity="0.28"/>
   <path id="oi-path-consume" class="oi-edge oi-flow oi-async" d="M 455 278 H 405" fill="none" stroke="#B45309" stroke-width="2" marker-end="url(#oi-arrow-async)" style="animation-delay: 1.05s"/>
-  <circle class="oi-packet oi-packet-async" cx="430" cy="278" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 455 278 H 405'); animation-delay: 1.05s"/>
+  <circle class="oi-packet oi-packet-async" cx="0" cy="0" r="4" fill="#B45309" opacity="0" aria-hidden="true" style="offset-path: path('M 455 278 H 405'); animation-delay: 1.05s"/>
 
-  <path id="oi-path-partner-base" class="oi-edge-base oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" opacity="0.28"/>
-  <path id="oi-path-partner" class="oi-edge oi-flow oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" marker-end="url(#oi-arrow-external)" style="animation-delay: 1.4s"/>
-  <circle class="oi-packet oi-packet-external" cx="560" cy="328" r="4" fill="#6D28D9" opacity="0" aria-hidden="true" style="offset-path: path('M 330 306 C 330 328, 790 328, 790 306'); animation-delay: 1.4s"/>
+  <path id="oi-path-partner-call-base" class="oi-edge-base oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" opacity="0.28"/>
+  <path id="oi-path-partner-call" class="oi-edge oi-flow oi-external" d="M 330 306 C 330 328, 790 328, 790 306" fill="none" stroke="#6D28D9" stroke-width="2" marker-end="url(#oi-arrow-external)" style="animation-delay: 1.4s"/>
+  <circle class="oi-packet oi-packet-external" cx="0" cy="0" r="4" fill="#6D28D9" opacity="0" aria-hidden="true" style="offset-path: path('M 330 306 C 330 328, 790 328, 790 306'); animation-delay: 1.4s"/>
 
   <rect class="oi-node" x="45" y="168" width="140" height="56" rx="10" fill="#FFFFFF" stroke="#171717" stroke-width="1.25"/>
   <text class="oi-node-label" x="115" y="192" text-anchor="middle" fill="#171717" font-family="Inter, ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Browser</text>

@@ -37,6 +37,9 @@ func TestArchitectureDiagramsRuleAndGoldenSVG(t *testing.T) {
 		"fromSide",
 		"bidirectional",
 		"GitHub Markdown strips",
+		"corresponds 1:1 to a graph",
+		`cx="0" cy="0"`,
+		"marker-start",
 	} {
 		if !strings.Contains(ruleset.Body, marker) {
 			t.Errorf("rule missing %q", marker)
@@ -83,6 +86,8 @@ func assertGoldenArchitectureSVG(t *testing.T, svg string) {
 		`rx="10"`,
 		`marker-end="url(#oi-arrow-sync)"`,
 		`id="oi-path-request"`,
+		`id="oi-path-partner-call"`,
+		`cx="0" cy="0"`,
 		`stroke-dasharray: 7 9`,
 		`@keyframes oi-march`,
 		`offset-path: path(`,
