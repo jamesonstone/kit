@@ -14,16 +14,11 @@ func TestReadmeDocumentsCurrentSurface(t *testing.T) {
 		"docs/migration-v3.md",
 		"kit reconcile --dry-run --diff",
 		"kit spec my-feature",
-		"kit usage disable --global",
-		"never records command arguments",
-		"365 days",
-		"16 MiB total",
-		"## Work Ledger configuration",
-		"https://plane.so",
-		"https://github.com/jamesonstone/kit/issues",
-		"`$XDG_CONFIG_HOME/kit/.kit.yaml`",
-		"<workspace>",
-		"<project>",
+		"kit guide",
+		"kit init --dry-run",
+		"kit check --project",
+		"docs/commands.md",
+		"docs/configuration.md",
 	} {
 		if !strings.Contains(content, required) {
 			t.Errorf("README missing %q", required)
@@ -32,6 +27,50 @@ func TestReadmeDocumentsCurrentSurface(t *testing.T) {
 	for _, removed := range []string{"git-wt", "git wt", "kit context resolve", "kit capabilities", "kit dispatch", "kit pr fix", "kit pr orchestrate", "kit improve", "kit instructions"} {
 		if strings.Contains(content, removed) {
 			t.Errorf("README still documents removed command %q", removed)
+		}
+	}
+}
+
+func TestReadmeEndsWithMaintainers(t *testing.T) {
+	readme := readRepositoryFile(t, "README.md")
+	_, footer, found := strings.Cut(readme, "\n## Maintainers\n")
+	footer = strings.TrimSpace(footer)
+	if !found || !strings.Contains(footer, "https://github.com/jamesonstone") || strings.Contains(footer, "\n") {
+		t.Fatalf("README must end with the maintainer credit, got %q", footer)
+	}
+}
+
+func TestReferenceDocsRetainConfigurationAndUsageDetails(t *testing.T) {
+	references := []struct {
+		path     string
+		required []string
+	}{
+		{
+			path: "docs/commands.md",
+			required: []string{
+				"kit usage disable --global",
+				"never records command arguments",
+				"365 days",
+				"16 MiB total",
+				"Existing security policies are discovered in `.github/SECURITY.md`, `SECURITY.md`,\nthen `docs/SECURITY.md` order.",
+			},
+		},
+		{
+			path: "docs/configuration.md",
+			required: []string{
+				"## Work Ledger configuration",
+				"https://plane.so",
+				"`$XDG_CONFIG_HOME/kit/.kit.yaml`",
+				"## Trust a worktree direnv loader",
+			},
+		},
+	}
+	for _, reference := range references {
+		content := readRepositoryFile(t, reference.path)
+		for _, required := range reference.required {
+			if !strings.Contains(content, required) {
+				t.Errorf("%s missing %q", reference.path, required)
+			}
 		}
 	}
 }

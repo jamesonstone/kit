@@ -61,7 +61,7 @@ func TestInstructionPlanRemovesLedgerNoteWithProviderConfigured(t *testing.T) {
 }
 
 func TestPublishedWorkLedgerExampleUsesTheConfigSchema(t *testing.T) {
-	for _, name := range []string{"README.md"} {
+	for _, name := range []string{"docs/configuration.md"} {
 		content := readRepositoryFile(t, name)
 		_, sample, found := strings.Cut(content, "```yaml\nwork_ledger:\n")
 		if !found {
