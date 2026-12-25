@@ -21,6 +21,8 @@ decisions. Use Kit to set up, validate, and update project guidance.
 | Contracts & invariants | One [contract](internal/templates/universal_contract.md) renders into each agent entry file. Reconcile preserves [project-owned guidance](docs/CONSTITUTION.md#rules-initialization-reconciliation-and-health) and removes only restorable Kit output. [Worktree direnv trust](docs/configuration.md#trust-a-worktree-direnv-loader) is clone-local and opt-in. |
 | Validation | Run `go test ./...` and `bin/kit check --project`. See [CI](.github/workflows/ci.yml), the [testing reference](docs/references/testing.md), and [release evidence](docs/CONSTITUTION.md#delivery-and-release). |
 
+[Visit the Kit website](https://jamesonstone.io/kit/).
+
 <!-- BEGIN KIT-MANAGED README BADGES -->
 [![Last commit](https://img.shields.io/github/last-commit/jamesonstone/kit)](https://github.com/jamesonstone/kit/commits) [![Open issues](https://img.shields.io/github/issues/jamesonstone/kit)](https://github.com/jamesonstone/kit/issues) [![Pull requests](https://img.shields.io/github/issues-pr/jamesonstone/kit)](https://github.com/jamesonstone/kit/pulls) [![CI](https://github.com/jamesonstone/kit/actions/workflows/ci.yml/badge.svg)](https://github.com/jamesonstone/kit/actions/workflows/ci.yml) [![Release](https://img.shields.io/github/v/release/jamesonstone/kit)](https://github.com/jamesonstone/kit/releases)
 <!-- END KIT-MANAGED README BADGES -->
