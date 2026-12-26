@@ -31,7 +31,7 @@ func TestEmbeddedIssueProviderContract(t *testing.T) {
 		"configured team's current key", "multiple teams", "--linear-team-key ENG",
 		"the returned issue identifier for the branch",
 		"original ask", "scope and exclusions", "acceptance criteria", "expected verification",
-		"Verified when", "fresh-context review", "did I miss anything?", "`Evidence`",
+		"Verified when", "verify the complete diff", "reviewed base and head", "`Evidence`",
 		"complete Markdown as `description`", "human assignee ID", "Read back the returned identifier",
 		"authentication, permissions, transport, rate limits, GraphQL errors", "Never infer success from HTTP status alone",
 		"mark it completed only after", "verified workflow states", "ENG-123", "Refs: https://linear.app/",

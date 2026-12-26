@@ -26,7 +26,7 @@ registry:
         - kind: ruleset
           slug: agent-team-orchestration
           path: docs/references/rules/agent-team-orchestration.md
-          installed_hash: sha256:ca656a42911a5d938c0ddefbd8417346433ed048561b216858b895d2510286bd
+          installed_hash: sha256:6a4ab66f1fe07a5ed6f978b97877d88542e35eb8fae20c849996a946b425178e
           state: managed
         - kind: ruleset
           slug: architecture-diagrams
@@ -51,7 +51,7 @@ registry:
         - kind: ruleset
           slug: ci-outage
           path: docs/references/rules/ci-outage.md
-          installed_hash: sha256:9c581031c053606f07de71b463f5e4a08c25a76beef1e7fed10e3fbb71f005db
+          installed_hash: sha256:56308999e13966cffe4983e34a01f04bb78ecb12f4f9dc5722be6342bcb5d9b1
           state: managed
         - kind: ruleset
           slug: ci-performance
@@ -86,7 +86,7 @@ registry:
         - kind: ruleset
           slug: delivery
           path: docs/references/rules/delivery.md
-          installed_hash: sha256:c4e871027d9473113de558a7a470b30ee9144b0ec91e6293a1400281f8760ab6
+          installed_hash: sha256:29c46f4d8941a679f61ecf192076398d9d79639f5cfb703f270561cd5289cb60
           state: managed
         - kind: ruleset
           slug: deployment-recovery
@@ -101,12 +101,12 @@ registry:
         - kind: ruleset
           slug: github-pr-merge
           path: docs/references/rules/github-pr-merge.md
-          installed_hash: sha256:67dc8a18311e32c38954c639b16d968e8bdd2f63151145201a1a3e971d88715c
+          installed_hash: sha256:d31d4d7086f57d76262cda1a74474bacaf56f092e6da0d448a5e6f71e98da1d8
           state: managed
         - kind: ruleset
           slug: infrastructure-change-approval
           path: docs/references/rules/infrastructure-change-approval.md
-          installed_hash: sha256:e41173e357d620501381c36c3bd8e0a2646f3817699018275c758907e7a53de3
+          installed_hash: sha256:d6edf02b8c9ef9998e920741847da80f27bbe8649b5b9e3d63ebf7bcb63b3d43
           state: managed
         - kind: ruleset
           slug: llms-txt
