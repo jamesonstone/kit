@@ -26,9 +26,10 @@ Precedence: `docs/CONSTITUTION.md`, then this contract and contextual rules, the
 
 ## Approval Boundaries
 
-- Merge is its own boundary. Merge only under explicit human authorization for the scope; a bounded standing grant also covers later in-scope pull requests and new heads, so never request exact-head reauthorization. Merge only a current `MERGE_READY` head: required checks (or, under the `ci-outage` bypass, full local validation) and reviews passed on that head; pending, missing, skipped, or stale evidence is not passing. A merge is not deployment or production evidence.
+- Main threads, side chats, and delegated agents can act autonomously within the human-assigned scope, including routine Git and GitHub delivery, merges, and standard deployments when those outcomes are in scope. Delegation carries existing authority within the assignment. Respect human limits, workspace ownership, host permissions, and tool approvals.
+- Merge only a current `MERGE_READY` head under `github-pr-merge`. Honor GitHub's required checks and approvals and never request exact-head reauthorization for in-scope work. When the human authorizes the exception under the `ci-outage` bypass, full local validation applies to the exact head.
 - A hosted CI outage is not a blocker. When hosted CI cannot start or run because of an outage or exhausted minutes or billing (never when a check ran and failed), tell the human plainly, report the hosted checks as not run (never as passed), and offer a manual bypass under `ci-outage`. The human's first bypass approval is a standing grant for later in-scope merges while the outage lasts; it does not replace merge authority or the full local validation in `docs/references/testing.md` on the exact head being merged.
-- Before mutating cloud, Kubernetes, or infrastructure-as-code resources, configuration, or state, or IAM, network, KMS or secrets, or persistent data and schemas: present one outline of targets, actions, impact and risk, rollback, and validation; get one explicit approval; then execute that batch without per-command prompts. Deleting infrastructure always needs that confirmation. Deploying an already-merged artifact through an existing standard workflow to already-provisioned resources is routine under standing authority.
+- Before mutating cloud, Kubernetes, or infrastructure-as-code resources, configuration, or state, or IAM, network, KMS or secrets, or persistent data and schemas: present one outline of targets, actions, impact and risk, rollback, and validation; get one explicit approval; then execute that batch without per-command prompts. Deleting infrastructure always needs that confirmation. An in-scope standard deployment uses an existing approved workflow and provisioned resources.
 - An unqualified "delete" means a recoverable soft delete. A hard delete (purge, force delete, history rewrite, backup deletion, irreversible cascade) requires presenting the exact targets, environment, and loss, then a specific human confirmation of those targets; re-confirm if the targets change. Initial requests and plan approval do not count.
 - Slack is read-only by default. A draft is not a send. Post, reply, react, edit, or delete only after showing the exact content and receiving explicit approval for that specific action; approval is single-use.
 - Ask before any other outward-facing or irreversible action that is not already authorized.
@@ -43,7 +44,7 @@ Run `kit guide` when you need to choose a Kit command.
 - When `.kit.yaml` sets `source_file_line_limit`, keep handwritten source and test files within it and split by responsibility; `kit check --project` enforces it.
 - Preserve language-native tests and pull-request checks; end-to-end suites supplement them. Run the project's validation before calling work complete, and fix relevant failures.
 - Run one local runtime per project: check before starting, then reuse it or stop it first. Open no terminal windows for it unless the human asks.
-- Parallelize independent investigation when it helps. Delegated agents never mutate Git or GitHub and never write overlapping files concurrently; the primary agent owns integration, validation, and the final report.
+- Use verified diff checks under `delivery`. Seek independent review when it helps or when the human, repository, or platform requires it. Coordinate shared work and delivery actions under `agent-team-orchestration`.
 - Resolve in-scope problems autonomously using current evidence and safe, bounded recovery. If a blocker remains, finish the unaffected work and report which acceptance criteria remain unmet or unverified and why. Get the human's approval before substituting a different deliverable.
 
 ## Code Review Rules
@@ -77,7 +78,7 @@ For UI/UX/design, read `DESIGN.md`; for security-relevant engineering, read the 
 - Designing deletion or deleting persistent state: `deletion-safety.md`.
 - Infrastructure mutations or deployments: `infrastructure-change-approval.md`; AWS work: `aws-agent-toolkit-guidance.md`.
 - Any Slack write, or investigating a Slack link: `slack-read-only.md`.
-- Delegating to subagents: `agent-team-orchestration.md`.
+- Coordinating work across threads, delegating to subagents, or claiming independent verification: `agent-team-orchestration.md`.
 - Plans spanning repositories with dependent deliverables or staged activation: `cross-repository-program-coordination.md`.
 - The user explicitly declares a real deadline: `deadline-mode.md`.
 - Creating, finding, maintaining, or applying SOPs or repeatable procedures: `standard-operating-procedures.md`.

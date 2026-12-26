@@ -38,7 +38,7 @@ read_policy_default: conditional
 ### Bypass Approval
 
 - The human's first bypass approval is a standing grant. It covers later in-scope merges while the outage lasts, with no new approval per pull request.
-- It does not create merge authority. Each merge still needs explicit human authorization for the scope under `github-pr-merge`.
+- It does not create merge authority. Merges must still fall within the assigned outcome or a standing grant under `github-pr-merge`.
 
 ### Local Validation Replaces Hosted Checks
 

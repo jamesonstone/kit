@@ -176,6 +176,13 @@ func TestReconcileSwitchesOnlyOwnedIssueTemplate(t *testing.T) {
 	root := t.TempDir()
 	github := templates.PullRequestTemplate
 	linear := templates.BuildPullRequestTemplate("linear")
+	previousReview := strings.Replace(
+		priorEvidencePullRequestTemplate,
+		"- Fresh-context review:\n",
+		"- Fresh-context review: reviewed commit or snapshot, scope, and outcome\n"+
+			"- Edits since review (if any): follow-up snapshot, scope, and outcome for substantive edits, or lead diff check for minor edits\n",
+		1,
+	)
 	priorLinear := strings.Replace(priorEvidencePullRequestTemplate, "Closes #[ticket number]", "<!-- Full canonical Linear URL; preserve in the squash commit footer. Follow delivery for lifecycle. -->\n[Linear issue URL]", 1)
 	for _, tc := range []struct {
 		name, before, after string
@@ -187,6 +194,9 @@ func TestReconcileSwitchesOnlyOwnedIssueTemplate(t *testing.T) {
 		{"previous linear", previousLinearPullRequestTemplate(), linear, instructionFileUpdated},
 		{"prior evidence github", priorEvidencePullRequestTemplate, github, instructionFileUpdated},
 		{"prior evidence linear", priorLinear, linear, instructionFileUpdated},
+		{"previous review GitHub", previousReview, github, instructionFileUpdated},
+		{"previous review Linear", strings.Replace(previousReview, "Closes #[ticket number]", "<!-- Full canonical Linear URL; preserve in the squash commit footer. Follow delivery for lifecycle. -->\n[Linear issue URL]", 1), linear, instructionFileUpdated},
+		{"custom previous review", previousReview + "\nCustom review requirements\n", github, instructionFileSkipped},
 		{"custom prior evidence", priorEvidencePullRequestTemplate + "\nCustom review requirements\n", github, instructionFileSkipped},
 		{"custom", github + "\nCustom requirements\n", linear, instructionFileSkipped},
 		{"idempotent", linear, linear, instructionFileSkipped},

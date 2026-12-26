@@ -29,8 +29,8 @@ read_policy_default: conditional
 
 ### Routine Operations
 
-- Shipping an already-merged artifact through an existing, repository-approved deployment workflow to already-provisioned resources (image rollout, restart, force-new-deployment) is routine when a standing human grant names that workflow and environment. It needs no infrastructure outline.
-- Anything else, including new targets, workflow changes, IAM, network, KMS or secrets, schema or data-loss changes, and creating, replacing, or deleting infrastructure, needs its own approval below. Generic task acceptance never authorizes deployment.
+- Shipping an already-merged artifact through an existing, repository-approved deployment workflow to already-provisioned resources is routine when the assigned outcome or a standing grant includes that deployment. Verify the workflow and environment and honor their approval gates. It needs no additional infrastructure approval.
+- Anything else, including new targets, workflow changes, IAM, network, KMS or secrets, schema or data-loss changes, and creating, replacing, or deleting infrastructure, needs its own approval below. A task without a deployment outcome gives no deployment authority.
 
 ### One Outline, One Approval
 
