@@ -19,6 +19,7 @@ func planInitProject(root string, cfg *config.Config, release mintActionRelease)
 		return nil, err
 	}
 	if initMint {
+		plan.addAgentSkills(root)
 		return plan, nil
 	}
 	mintChanges, mintNotes, err := planMintPipeline(root, initMintSelection)
@@ -42,5 +43,6 @@ func planInitProject(root string, cfg *config.Config, release mintActionRelease)
 		plan.changes = append(plan.changes, change)
 		plan.stats.recordFileChange(change)
 	}
+	plan.addAgentSkills(root)
 	return plan, nil
 }

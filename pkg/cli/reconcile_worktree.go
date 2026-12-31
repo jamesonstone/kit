@@ -201,18 +201,25 @@ func runGit(dir string, args ...string) (string, error) {
 
 // reconcileHasNoChanges plans in place without writing; a project that is
 // already current needs no linked worktree.
-func reconcileHasNoChanges(projectRoot string, opts initRefreshOptions) (bool, error) {
+func reconcileHasNoChanges(projectRoot string, opts initRefreshOptions) (bool, []string, error) {
 	opts.dryRun = true
 	opts.outputOnly = true
 	plan, err := buildInitRefreshPlan(context.Background(), projectRoot, opts)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
 	plan.changes, _, err = gateReconcilePlan(projectRoot, plan.changes, opts.force, true)
 	if err != nil {
-		return false, err
+		return false, nil, err
 	}
-	return len(actionableRefreshChanges(projectRoot, plan.changes)) == 0, nil
+	// Skill additions are explicitly requested, even when Git ignores a
+	// discovery root. The linked checkout still owns the write.
+	for _, change := range plan.changes {
+		if change.skill != nil && change.result == instructionFileCreated {
+			return false, plan.notes, nil
+		}
+	}
+	return len(actionableRefreshChanges(projectRoot, plan.changes)) == 0, plan.notes, nil
 }
 
 // actionableRefreshChanges is the one definition of pending Kit-managed

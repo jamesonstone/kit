@@ -76,7 +76,7 @@ func relativeCheckPath(projectRoot, path string) string {
 		return path
 	}
 
-	return rel
+	return filepath.ToSlash(rel)
 }
 
 func checkAllFeatures(projectRoot string, specsDir string) error {

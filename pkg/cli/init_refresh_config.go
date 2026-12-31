@@ -61,6 +61,7 @@ func initRefreshConfig(
 		issues := cfg.Issues
 		ledger := cfg.WorkLedger
 		aws := cfg.AWS
+		agentSkills := cfg.AgentSkills
 		instructionVersion := cfg.InstructionScaffoldVersion
 		registry := cfg.Registry
 		cfg = defaultInitConfig()
@@ -71,6 +72,7 @@ func initRefreshConfig(
 		cfg.Issues = issues
 		cfg.WorkLedger = ledger
 		cfg.AWS = aws
+		cfg.AgentSkills = agentSkills
 		cfg.Registry = registry
 		enableIssueTemplateOptIn(cfg, opts)
 		after, err := marshalInitRefreshConfig(cfg, before, true)

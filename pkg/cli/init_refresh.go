@@ -187,13 +187,17 @@ func buildInitRefreshPlan(ctx context.Context, projectRoot string, opts initRefr
 		stats.recordFileChange(change)
 	}
 
-	return &initRefreshPlan{
+	plan := &initRefreshPlan{
 		cfg:     cfg,
 		targets: targets,
 		changes: changes,
 		notes:   notes,
 		stats:   stats,
-	}, nil
+	}
+	if opts.seed == nil {
+		plan.addAgentSkills(projectRoot)
+	}
+	return plan, nil
 }
 
 func initRefreshKnownTargets(cfg *config.Config, registry []registryRuleset) map[string]bool {

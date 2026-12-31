@@ -212,6 +212,9 @@ func printPrewritePlan(out io.Writer, changes []initRefreshFileChange, notes map
 			note = "opt-in; pass --issue-template"
 		}
 		line := fmt.Sprintf("  %s %s", prewriteLabel(change.result), change.relativePath)
+		if change.skill != nil && change.skill.Target != "" {
+			line += " -> " + change.skill.Target
+		}
 		if note != "" {
 			line += " (" + note + ")"
 		}

@@ -136,6 +136,7 @@ func loadGlobalConfigRoot(paths []string) (*yaml.Node, error) {
 				return nil, fmt.Errorf("failed to resolve global config %s: %w", path, err)
 			}
 		}
+		removeKey(root, "agent_skills") // Skill creation is a repository opt-in.
 		merged = mergeYAMLNodes(merged, root)
 	}
 	return merged, nil

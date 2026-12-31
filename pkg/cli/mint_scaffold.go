@@ -38,7 +38,7 @@ func appendMintIncompletePrompt(prompt string, notes []string) string {
 
 func printInitRefreshNotes(notes []string, opts initRefreshOptions) {
 	if opts.outputOnly {
-		notes = incompleteMintNotes(notes)
+		notes = append(incompleteMintNotes(notes), onlyAgentSkillsNotes(notes)...)
 	}
 	if len(notes) == 0 {
 		return

@@ -10,7 +10,8 @@ import (
 
 // MarshalRepositoryConfig updates managed settings without replacing absent or
 // explicit zero-valued project overrides with struct defaults. An explicit
-// force reset uses the reset config and still preserves the project ledger.
+// force reset uses the reset config and preserves the project ledger and skill
+// settings.
 // A nil before means a new file. An empty existing file is an owned input.
 func MarshalRepositoryConfig(cfg *Config, before []byte, reset bool) ([]byte, error) {
 	if before == nil {
@@ -31,7 +32,7 @@ func MarshalRepositoryConfig(cfg *Config, before []byte, reset bool) ([]byte, er
 	shape := reflect.TypeFor[Config]()
 	for index := 0; index < shape.NumField(); index++ {
 		key, _, _ := strings.Cut(shape.Field(index).Tag.Get("yaml"), ",")
-		if reset && key != "work_ledger" {
+		if reset && key != "work_ledger" && key != "agent_skills" {
 			continue
 		}
 		switch key {
