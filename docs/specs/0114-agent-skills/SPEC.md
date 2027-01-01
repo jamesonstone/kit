@@ -36,6 +36,7 @@ Add repository-only configuration, a shared init/reconcile planner, and read-onl
 - Keep one authored source under `.agents/skills/<name>/`. Projects choose additional discovery roots explicitly. Use relative links to expose the entire bundle.
 - Count Unicode code points. Permit Unicode letters with no uppercase form in the input and Unicode numbers, consistent with the intent of the upstream reference validator. Match the directory name literally and require the name as written to meet the format rules.
 - Reconciliation is additive. Creation conflicts preserve the local entries and report their paths.
+- Update affected skills in the same pull request when a Kit command or workflow they describe changes. Skills point to the canonical guidance. The Constitution and the scaffolded authoring guide record this maintenance rule.
 
 ## DISCOVERIES
 

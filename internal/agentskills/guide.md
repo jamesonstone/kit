@@ -11,4 +11,8 @@ uses a different discovery directory, list it under `agent_skills.link_roots`
 in `.kit.yaml` and run `kit reconcile`. Edit the canonical bundle. The agent
 host controls discovery and execution.
 
+If a Kit change affects a command or workflow documented in a skill, update
+that skill in the same pull request. Point the skill to `kit guide` or the
+relevant canonical repository guidance.
+
 [Agent Skills specification](https://agentskills.io/specification)
