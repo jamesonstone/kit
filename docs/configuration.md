@@ -16,8 +16,8 @@ includes the warning in its findings.
 
 The repository `.kit.yaml` uses the same schema and overrides global defaults
 key by key. A repository scalar, list, or explicit null replaces the global
-value at that key. Issue routing, the issue-template opt-in, and repository
-schema and scaffold versions come from the repository. Reconcile writes only
+value at that key. Issue routing, the issue-template opt-in, Agent Skills, and
+repository schema and scaffold versions come from the repository. Reconcile writes only
 repository-owned configuration. Generated README links use the repository's
 configured GitHub identity or its origin. Keep user config private.
 
@@ -70,6 +70,67 @@ Refs: https://linear.app/acme/issue/ENG-123
 Keep the footer when squashing. Existing GitHub references remain supported.
 Mint reads explicit links offline; bare Linear identifiers cannot resolve a URL.
 Review committed text and link visibility before publication.
+
+## Agent Skills
+
+Enable this feature in a new project with `kit init --agent-skills`. To add
+discovery roots at init, repeat `--agent-skill-link-root` once per directory:
+
+```sh
+kit init --agent-skills --agent-skill-link-root .claude/skills
+```
+
+In an existing Kit project, add these settings to the repository's `.kit.yaml`:
+
+```yaml
+agent_skills:
+  enabled: true
+  link_roots:
+    - .claude/skills
+```
+
+Use `kit reconcile --dry-run --diff` to review the guide and proposed links.
+Run `kit reconcile` in your delivery worktree with the config and bundles in
+place. From the primary checkout, a writing run uses Kit's linked reconcile
+worktree and reads the files in that checkout. Commit the guide and any
+discovery links you want teammates to receive.
+
+With `agent_skills.enabled: true` and no link roots, Kit creates only the
+project-owned authoring guide if it is missing. Codex already discovers
+repository skills in `.agents/skills`. Claude Code uses `.claude/skills` for
+project discovery and supports linked skill directories. The example is an
+explicit root. Each host controls discovery, invocation, and permissions.
+[Codex skill locations](https://learn.chatgpt.com/docs/build-skills#where-codex-loads-local-skills),
+[Claude Code skill locations](https://code.claude.com/docs/en/skills#choose-where-skills-load)
+
+Write the canonical bundle at `.agents/skills/<name>/SKILL.md`. Use YAML
+front matter with `name` and a short `description` that tells an agent when
+to use the skill. Follow the front matter with concise Markdown instructions.
+Keep supporting files in the same bundle and refer to them with paths relative
+to the skill root, such as `references/checklist.md`. A whole-directory
+relative link keeps those paths usable. [Agent Skills specification](https://agentskills.io/specification),
+[upstream repository](https://github.com/agentskills/agentskills)
+
+When enabled, `kit check --project` validates canonical bundles. Kit requires
+the exact `SKILL.md` filename and literal directory/name match. Limits count
+Unicode code points. Names can use lowercase or uncased Unicode letters,
+Unicode numbers, and single internal hyphens. Kit rejects duplicate and merge
+keys, checks the types of standard fields, and reports host extensions as
+advisories. The experimental `allowed-tools` field is metadata. Kit does
+not resolve references or run skill content.
+[Upstream reference validator](https://github.com/agentskills/agentskills/blob/main/skills-ref/src/skills_ref/validator.py)
+
+Discovery roots must be separate repository-relative directories with real
+parents, outside Git metadata and the canonical skills tree. Kit reports
+unsafe roots and preserves existing files, directories, and links at occupied
+destinations, including broken links. A relative link that resolves to the canonical bundle is
+already current. Reconcile adds links for valid bundles at other available
+destinations. It preserves the authoring guide, including with `--force`. If a path becomes
+occupied during apply, Kit keeps completed writes. Resolve the reported
+conflict and run reconcile again.
+
+If you disable the feature, change roots, or remove a bundle, review any old
+links and remove them yourself if they are no longer needed.
 
 ## Shell and project environments
 

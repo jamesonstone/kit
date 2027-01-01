@@ -73,6 +73,9 @@ func buildReconcileReport(projectRoot string, cfg *config.Config, feat *feature.
 		report.Findings = append(report.Findings, auditInitScaffoldArtifacts(projectRoot)...)
 		report.Findings = append(report.Findings, auditApplicationCard(projectRoot)...)
 		report.Findings = append(report.Findings, auditCIWorkflows(projectRoot)...)
+		if cfg.AgentSkills.IsEnabled() {
+			report.Findings = append(report.Findings, auditAgentSkills(projectRoot)...)
+		}
 		report.Findings = append(report.Findings, auditConstitution(projectRoot)...)
 		report.Findings = append(report.Findings, auditRulesets(projectRoot)...)
 		for i := range features {

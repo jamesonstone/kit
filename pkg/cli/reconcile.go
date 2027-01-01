@@ -58,6 +58,10 @@ template keeps updating without that flag. Kit cannot list templates inherited
 from an organization .github repository. When gh can identify an organization
 owner, reconcile warns that a local template overrides them.
 
+A whole-project reconcile creates the Agent Skills guide and requested discovery
+links when agent_skills.enabled is true in .kit.yaml. It preserves occupied
+destinations and leaves existing links in place when settings change.
+
 Use --dry-run --diff to preview without writing anything.
 
 Compatible Mint Action references are refreshed to the latest stable release.
@@ -142,7 +146,7 @@ func runReconcile(cmd *cobra.Command, args []string) error {
 	var deliverySnapshot []managedFileDeliverySnapshot
 	{
 		opts := initRefreshOptions{mintRelease: &mintRelease, mintOnly: feat != nil, mintWorkflows: reconcileMintWorkflows || mintSelectionRequested(reconcileMintSelection), mintSelection: reconcileMintSelection, force: reconcileForce, files: reconcileRefreshFiles, mint: reconcileMint, issueTemplate: reconcileIssueTemplate, updateShippedIssueTemplate: true}
-		upToDate, err := reconcileHasNoChanges(projectRoot, opts)
+		upToDate, notes, err := reconcileHasNoChanges(projectRoot, opts)
 		if err != nil {
 			return err
 		}
@@ -160,6 +164,9 @@ func runReconcile(cmd *cobra.Command, args []string) error {
 			}
 		}
 		if target.current {
+			if err := printAgentSkillsNotes(cmd.OutOrStdout(), notes); err != nil {
+				return err
+			}
 			reported, err := reportSuppressedIssueTemplate(cmd.OutOrStdout(), projectRoot, opts)
 			if err != nil {
 				return err

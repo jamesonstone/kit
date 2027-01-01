@@ -34,6 +34,8 @@ type Config struct {
 	WorkLedger                 WorkLedgerConfig `yaml:"work_ledger,omitempty"`
 	GitHub                     GitHubConfig     `yaml:"github,omitempty"`
 	AWS                        *AWSConfig       `yaml:"aws,omitempty"`
+
+	AgentSkills *AgentSkillsConfig `yaml:"agent_skills,omitempty"`
 }
 
 // UsageConfig controls local, private Kit command usage collection. A missing

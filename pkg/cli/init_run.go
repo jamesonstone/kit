@@ -34,6 +34,19 @@ func runInit(cmd *cobra.Command, args []string) error {
 		enabled := true
 		deliveryCfg.Issues.IssueTemplate = &enabled
 	}
+	skillsEnabled, _ := cmd.Flags().GetBool("agent-skills")
+	skillLinkRoots, _ := cmd.Flags().GetStringArray("agent-skill-link-root")
+	if cmd.Flags().Changed("agent-skill-link-root") {
+		if !skillsEnabled {
+			return fmt.Errorf("--agent-skill-link-root requires --agent-skills")
+		}
+		if len(skillLinkRoots) == 0 {
+			return fmt.Errorf("--agent-skill-link-root must not be empty")
+		}
+	}
+	if skillsEnabled {
+		deliveryCfg.AgentSkills = &config.AgentSkillsConfig{Enabled: true, LinkRoots: skillLinkRoots}
+	}
 
 	mintRelease, err := lookupMintActionRelease()
 	if err != nil {
@@ -126,6 +139,11 @@ func runInit(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if initOutputOnly {
+		if err := printAgentSkillsNotes(out, plan.notes); err != nil {
+			return err
+		}
+	}
 	if !initOutputOnly {
 		printInitRefreshNotes(plan.notes, initRefreshOptions{})
 		fmt.Println("\n✅ Kit project initialized!")

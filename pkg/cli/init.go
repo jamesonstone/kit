@@ -44,6 +44,10 @@ Kit cannot list issue templates inherited from an organization .github
 repository. When gh can identify an organization owner, init warns that a
 local template overrides those inherited templates.
 
+--agent-skills enables repository Agent Skills support. Repeat
+--agent-skill-link-root to specify each repository-relative discovery root.
+With no roots specified, Kit creates no discovery links.
+
 GitHub issue branches use GH-<number>. For Linear, look up the selected
 team's key in Linear and pass it with --linear-team-key (for example ENG).
 If a project has multiple teams, use the key of the team that owns the issues.
@@ -79,7 +83,13 @@ func init() {
 	initCmd.Flags().BoolVar(&initIssueTemplate, "issue-template", false, "opt in to the GitHub issue template and record issues.issue_template: true")
 	initCmd.Flags().BoolVar(&initPlanDryRun, "dry-run", false, "print the file plan and write nothing")
 	initCmd.Flags().BoolVar(&initAllowOverwrite, "force", false, "write planned changes to existing files without confirmation")
+	bindAgentSkillsInitFlags(initCmd)
 	bindIssueProviderFlags(initCmd)
 	bindMintPipelineSelection(initCmd, &initMintSelection)
 	rootCmd.AddCommand(initCmd)
+}
+
+func bindAgentSkillsInitFlags(cmd *cobra.Command) {
+	cmd.Flags().Bool("agent-skills", false, "enable repository Agent Skills support")
+	cmd.Flags().StringArray("agent-skill-link-root", nil, "add a repository-relative skill discovery root (repeatable, requires --agent-skills)")
 }

@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/jamesonstone/kit/v3/internal/agentskills"
 	"github.com/jamesonstone/kit/v3/internal/document"
 )
 
 type initRefreshFileChange struct {
+	skill              *agentskills.Creation
 	strictMintWorkflow bool
 	relativePath       string
 	absolutePath       string
@@ -35,6 +37,9 @@ func applyInitRefreshFileChangesWithWriter(changes []initRefreshFileChange, roll
 	}
 	applied := make([]initRefreshFileChange, 0, len(changes))
 	for _, change := range changes {
+		if change.skill != nil {
+			continue
+		}
 		if err := write(change); err != nil {
 			var rollbackErrors []string
 			for i := len(applied) - 1; i >= 0; i-- {
@@ -49,6 +54,15 @@ func applyInitRefreshFileChangesWithWriter(changes []initRefreshFileChange, roll
 		}
 		if change.result != instructionFileSkipped {
 			applied = append(applied, change)
+		}
+	}
+	// Skill additions follow the regular file transaction. Preserve completed
+	// additions on failure so a concurrent replacement can never be unlinked.
+	for _, change := range changes {
+		if change.skill != nil && change.result == instructionFileCreated {
+			if err := write(change); err != nil {
+				return fmt.Errorf("%w; completed project writes were kept; rerun reconcile after resolving the error", err)
+			}
 		}
 	}
 	return nil
@@ -85,6 +99,9 @@ func newInitRefreshFileChange(
 }
 
 func applyInitRefreshFileChange(change initRefreshFileChange) error {
+	if change.skill != nil {
+		return change.skill.Apply()
+	}
 	if change.strictMintWorkflow {
 		return applyMintWorkflowChange(change)
 	}

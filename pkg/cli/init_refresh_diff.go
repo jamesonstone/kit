@@ -86,7 +86,11 @@ func renderInitRefreshFileDiff(change initRefreshFileChange) string {
 	fmt.Fprintf(&builder, "diff --git %s %s\n", oldPath, newPath)
 	switch change.result {
 	case instructionFileCreated:
-		builder.WriteString("new file mode 100644\n")
+		mode := "100644"
+		if change.skill != nil && change.skill.Target != "" {
+			mode = "120000"
+		}
+		fmt.Fprintf(&builder, "new file mode %s\n", mode)
 		builder.WriteString("--- /dev/null\n")
 		fmt.Fprintf(&builder, "+++ %s\n", newPath)
 	case instructionFileRemoved:
@@ -100,6 +104,9 @@ func renderInitRefreshFileDiff(change initRefreshFileChange) string {
 
 	for _, hunk := range unifiedDiffHunks(splitDiffLines(change.before), splitDiffLines(change.after), initRefreshDiffContext) {
 		builder.WriteString(hunk)
+	}
+	if change.skill != nil && change.skill.Target != "" {
+		builder.WriteString("\\ No newline at end of file\n")
 	}
 	return builder.String()
 }
