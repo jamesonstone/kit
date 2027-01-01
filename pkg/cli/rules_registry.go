@@ -3,11 +3,11 @@ package cli
 import (
 	"context"
 	"fmt"
-	"io"
 	"strings"
 	"time"
 
 	"github.com/jamesonstone/kit/v3/internal/document"
+	"github.com/spf13/cobra"
 )
 
 const (
@@ -55,10 +55,7 @@ type registrySelectorSummary struct {
 	Unchanged   int
 }
 
-func runRulesAddRegistrySelector(cmd interface {
-	InOrStdin() io.Reader
-	OutOrStdout() io.Writer
-}, projectRoot string) error {
+func runRulesAddRegistrySelector(cmd *cobra.Command, project commandProject) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
@@ -71,7 +68,13 @@ func runRulesAddRegistrySelector(cmd interface {
 		return err
 	}
 
+	projectRoot := project.artifactRoot
+	release, err := lockProfileArtifactMutation(cmd.Context(), project.profile)
+	if err != nil {
+		return err
+	}
 	entries, err := buildRegistrySelectorEntries(projectRoot, registry)
+	release()
 	if err != nil {
 		return err
 	}
@@ -79,6 +82,25 @@ func runRulesAddRegistrySelector(cmd interface {
 		return err
 	}
 
+	release, err = lockProfileArtifactMutation(cmd.Context(), project.profile)
+	if err != nil {
+		return err
+	}
+	defer release()
+	if project.profile != nil {
+		// A concurrent reconcile can refresh a rule while the prompt is open.
+		// Apply the user's selections to fresh content and registry state.
+		current, err := buildRegistrySelectorEntries(projectRoot, registry)
+		if err != nil {
+			return err
+		}
+		for i, selected := range entries {
+			if selected.DesiredActive != selected.CurrentActive {
+				current[i].DesiredActive = selected.DesiredActive
+			}
+		}
+		entries = current
+	}
 	summary, err := applyRegistryRulesetSelection(projectRoot, entries)
 	if err != nil {
 		return err

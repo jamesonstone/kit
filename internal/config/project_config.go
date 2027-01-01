@@ -114,7 +114,16 @@ func Exists(dir string) bool {
 
 // SpecsPath returns the absolute path to the specs directory.
 func (c *Config) SpecsPath(projectRoot string) string {
+	if c.workingSpecsRoot != "" {
+		projectRoot = c.workingSpecsRoot
+	}
 	return filepath.Join(projectRoot, c.SpecsDir)
+}
+
+// SetWorkingSpecsRoot separates mutable specs from shared project profile
+// artifacts. The runtime path is never serialized to project configuration.
+func (c *Config) SetWorkingSpecsRoot(root string) {
+	c.workingSpecsRoot = root
 }
 
 // ConstitutionAbsPath returns the absolute path to the constitution file.

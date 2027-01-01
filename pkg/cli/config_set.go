@@ -121,6 +121,13 @@ func planIssueSetting(root string, cmd *cobra.Command) (issueSettingPlan, error)
 }
 
 func runConfigSet(cmd *cobra.Command, _ []string) error {
+	profile, err := optInProfileForPreview()
+	if err != nil {
+		return err
+	}
+	if profile != nil {
+		return runProfileConfigSet(cmd, profile)
+	}
 	root, err := config.FindProjectRoot()
 	if err != nil {
 		return err
@@ -151,6 +158,10 @@ func runConfigSet(cmd *cobra.Command, _ []string) error {
 	}
 	report := configSetReport{Target: target.projectRoot, TargetNotice: strings.TrimSpace(targetNotice.String()), Worktree: target.worktree, DryRun: dry, Changed: changed, Issues: plan.issues, BranchPrefix: plan.issues.BranchPrefix(), ReconciliationRequired: true,
 		Next: []string{"cd " + shellQuoteArgument(target.projectRoot) + " && kit reconcile --dry-run --diff", "cd " + shellQuoteArgument(target.projectRoot) + " && kit reconcile"}}
+	return writeConfigSetReport(cmd, report)
+}
+
+func writeConfigSetReport(cmd *cobra.Command, report configSetReport) error {
 	structured, _ := cmd.Flags().GetBool("json")
 	if structured {
 		return json.NewEncoder(cmd.OutOrStdout()).Encode(report)
@@ -161,21 +172,23 @@ func runConfigSet(cmd *cobra.Command, _ []string) error {
 		}
 	}
 	verb := "Configured"
-	if dry {
+	if report.DryRun {
 		verb = "Would configure"
 	}
-	if !changed {
+	if !report.Changed {
 		verb = "Already configured"
 	}
 	out := cmd.OutOrStdout()
-	if _, err := fmt.Fprintf(out, "%s issue provider %s in %s\n", verb, plan.issues.EffectiveProvider(), report.Target); err != nil {
+	if _, err := fmt.Fprintf(out, "%s issue provider %s in %s\n", verb, report.Issues.EffectiveProvider(), report.Target); err != nil {
 		return err
 	}
 	if err := printIssueBranchPrefix(out, report.BranchPrefix); err != nil {
 		return err
 	}
-	if _, err := fmt.Fprintln(out, "Configuration only; canonical reconciliation is required."); err != nil {
-		return err
+	if report.ReconciliationRequired {
+		if _, err := fmt.Fprintln(out, "Configuration only; canonical reconciliation is required."); err != nil {
+			return err
+		}
 	}
 	for _, next := range report.Next {
 		if _, err := fmt.Fprintln(cmd.OutOrStdout(), next); err != nil {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/guidance"
+
 	"github.com/spf13/cobra"
 )
 
@@ -18,7 +19,7 @@ func newInspectCommand() *cobra.Command {
 		Args:         cobra.NoArgs,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			report, inspectErr := guidance.Inspect(path)
+			report, inspectErr := inspectCommandProject(path)
 			if jsonOutput {
 				if inspectErr != nil && len(report.Errors) == 0 {
 					report.Errors = append(report.Errors, inspectErr.Error())
@@ -33,8 +34,17 @@ func newInspectCommand() *cobra.Command {
 				}
 			} else if report.ProjectRoot != "" {
 				out := cmd.OutOrStdout()
-				if _, err := fmt.Fprintf(out, "Project: %s\n", report.ProjectRoot); err != nil {
+				root := report.ProjectRoot
+				if report.SourceRoot != "" {
+					root = report.SourceRoot
+				}
+				if _, err := fmt.Fprintf(out, "Project: %s\n", root); err != nil {
 					return err
+				}
+				if report.SourceRoot != "" {
+					if _, err := fmt.Fprintf(out, "Kit guidance: %s\n", report.ProjectRoot); err != nil {
+						return err
+					}
 				}
 				for _, finding := range report.Config.Findings {
 					if _, err := fmt.Fprintf(out, "Config %s: %s\n", finding.Severity, finding.Message); err != nil {
@@ -71,3 +81,29 @@ func newInspectCommand() *cobra.Command {
 }
 
 func init() { rootCmd.AddCommand(newInspectCommand()) }
+
+// Explicit path inspection keeps the current working directory unchanged
+// and uses the profile's local files only when the target opted in.
+func inspectCommandProject(path string) (guidance.Report, error) {
+	input := path
+	if input == "" {
+		input = "."
+	}
+	profile, err := optInProfileAt(input)
+	if err != nil {
+		return guidance.Report{SchemaVersion: 1, Entries: []guidance.Entry{}}, err
+	}
+	if profile == nil {
+		return guidance.Inspect(path)
+	}
+	report := guidance.Report{
+		SchemaVersion: 1, ProjectRoot: profile.ArtifactRoot,
+		SourceRoot: profile.SourceRoot, Entries: []guidance.Entry{},
+	}
+	if err := checkProfileArtifactConfig(profile); err != nil {
+		return report, err
+	}
+	report, err = guidance.Inspect(profile.ArtifactRoot)
+	report.SourceRoot = profile.SourceRoot
+	return report, err
+}

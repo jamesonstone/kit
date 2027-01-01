@@ -45,12 +45,13 @@ func runCheck(cmd *cobra.Command, args []string) error {
 	}
 
 	// find project root
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
 
-	cfg, err := config.Load(projectRoot)
+	projectRoot := project.artifactRoot
+	cfg, err := project.load()
 	if err != nil {
 		return err
 	}
@@ -58,7 +59,10 @@ func runCheck(cmd *cobra.Command, args []string) error {
 	specsDir := cfg.SpecsPath(projectRoot)
 
 	if checkProject {
-		return checkProjectContract(projectRoot, cfg)
+		if project.profile == nil {
+			return checkProjectContract(projectRoot, cfg)
+		}
+		return checkProjectContractForRoots(os.Stdout, projectRoot, project.sourceRoot, cfg, true)
 	}
 
 	if checkAll {

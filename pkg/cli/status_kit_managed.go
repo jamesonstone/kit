@@ -63,11 +63,19 @@ func buildStatusKitManagedSummary(
 	projectRoot string,
 	cfg *config.Config,
 ) (*statusKitManagedSummary, error) {
+	return buildStatusKitManagedSummaryForProject(projectRoot, cfg, false)
+}
+
+func buildStatusKitManagedSummaryForProject(
+	projectRoot string,
+	cfg *config.Config,
+	profile bool,
+) (*statusKitManagedSummary, error) {
 	summary := &statusKitManagedSummary{
 		State: statusKitManagedStateCurrent,
 	}
 
-	filePlan, err := planStatusManagedFileChanges(projectRoot)
+	filePlan, err := planStatusManagedFileChangesForProject(projectRoot, profile)
 	if err != nil {
 		return nil, err
 	}
@@ -85,11 +93,11 @@ func buildStatusKitManagedSummary(
 	return summary, nil
 }
 
-func planStatusManagedFileChanges(projectRoot string) (statusManagedFileChangePlan, error) {
+func planStatusManagedFileChangesForProject(projectRoot string, profile bool) (statusManagedFileChangePlan, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), statusKitManagedRefreshTimeout)
 	defer cancel()
 
-	plan, err := buildInitRefreshPlan(ctx, projectRoot, initRefreshOptions{dryRun: true, outputOnly: true})
+	plan, err := buildInitRefreshPlan(ctx, projectRoot, initRefreshOptions{dryRun: true, outputOnly: true, profile: profile})
 	if err != nil {
 		var registryErr *initRefreshRegistryError
 		if errors.As(err, &registryErr) || errors.Is(err, context.DeadlineExceeded) {
@@ -100,6 +108,9 @@ func planStatusManagedFileChanges(projectRoot string) (statusManagedFileChangePl
 			return statusManagedFileChangePlan{unchecked: true, checkError: checkError}, nil
 		}
 		return statusManagedFileChangePlan{}, err
+	}
+	if profile {
+		return statusManagedFileChangePlan{changes: profileRefreshChanges(plan.changes)}, nil
 	}
 	// Report the same actionable drift as `kit health` and `kit reconcile`.
 	return statusManagedFileChangePlan{changes: actionableRefreshChanges(projectRoot, plan.changes)}, nil

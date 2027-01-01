@@ -14,6 +14,7 @@ import (
 const constitutionBaselineHeading = templates.ConstitutionBaselineHeading
 
 type initRefreshOptions struct {
+	profile                    bool
 	mintRelease                *mintActionRelease
 	mintOnly                   bool
 	mint                       bool
@@ -84,6 +85,14 @@ func buildInitRefreshPlan(ctx context.Context, projectRoot string, opts initRefr
 	}
 
 	knownTargets := initRefreshKnownTargets(cfg, registry)
+	if opts.profile {
+		if err := validateProfilePlanConfig(cfg); err != nil {
+			return nil, err
+		}
+		for _, path := range repositoryOnlyScaffoldPaths() {
+			delete(knownTargets, path)
+		}
+	}
 	if err := validateInitRefreshTargets(targets, knownTargets); err != nil {
 		return nil, err
 	}
@@ -91,29 +100,13 @@ func buildInitRefreshPlan(ctx context.Context, projectRoot string, opts initRefr
 	var changes []initRefreshFileChange
 	var notes []string
 	var stats initRefreshStats
-	scaffoldChanges, err := planRefreshInitScaffoldFiles(projectRoot, opts, cfg, targets)
-	if err != nil {
-		return nil, err
-	}
-	changes = append(changes, scaffoldChanges...)
-	if opts.mintWorkflows || mintSelectionRequested(opts.mintSelection) {
-		if err := appendMintPipelinePlan(projectRoot, opts.mintSelection, &changes, &notes); err != nil {
-			return nil, err
-		}
-	}
-	if opts.mint {
-		change, err := planMintWorkflow(projectRoot, opts.mintRelease)
+	if !opts.profile {
+		changes, notes, err = planRepositoryScaffolds(projectRoot, opts, cfg, targets)
 		if err != nil {
 			return nil, err
 		}
-		changes = append(changes, *change)
 	}
-	changes, notes, err = refreshPlannedMintActions(projectRoot, opts.mintRelease, changes, notes)
-	if err != nil {
-		return nil, err
-	}
-
-	readmeChange, err := planRefreshReadmeFile(projectRoot, cfg, targets)
+	readmeChange, err := planRefreshReadmeFileForProject(projectRoot, cfg, targets, opts.profile)
 	if err != nil {
 		return nil, err
 	}
@@ -135,11 +128,18 @@ func buildInitRefreshPlan(ctx context.Context, projectRoot string, opts initRefr
 	}
 	changes = append(changes, instructionChanges...)
 	notes = append(notes, instructionNotes...)
-	retiredChanges, retiredNotes, retiredRegistryChanged, err := planRetiredArtifacts(projectRoot, cfg, targets)
-	if err != nil {
-		return nil, err
+	var retiredNotes []string
+	var retiredRegistryChanged bool
+	if opts.profile {
+		retiredRegistryChanged = pruneRetiredRegistryEntries(cfg, targets)
+	} else {
+		retiredChanges, notes, registryChanged, err := planRetiredArtifacts(projectRoot, cfg, targets)
+		if err != nil {
+			return nil, err
+		}
+		retiredNotes, retiredRegistryChanged = notes, registryChanged
+		changes = append(changes, retiredChanges...)
 	}
-	changes = append(changes, retiredChanges...)
 	rulesetChanges, rulesetNotes, registryChanged, err := planRefreshInitRulesets(ctx, projectRoot, opts, cfg, targets, registry)
 	if err != nil {
 		return nil, err

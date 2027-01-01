@@ -16,6 +16,12 @@ func runAutomaticConfigCheck(cmd *cobra.Command, args []string) error {
 	if skipAutomaticConfigCheck(cmd) {
 		return nil
 	}
+	// Profile commands validate their storage and source policy separately.
+	// The repository remediation path may write the source .kit.yaml.
+	profile, err := optInProfileForPreview()
+	if err != nil || profile != nil {
+		return err
+	}
 	projectRoot, found, err := config.FindProjectRootOptional()
 	if err != nil || !found {
 		return err
@@ -63,7 +69,7 @@ func skipAutomaticConfigCheck(cmd *cobra.Command) bool {
 		return true
 	}
 	switch parts[1] {
-	case "inspect", "init", "capabilities", "config", "context", "aws", "health", "registry", "instructions", "usage", "upgrade", "version", "completion", "help":
+	case "archive", "profile", "inspect", "init", "capabilities", "config", "context", "aws", "health", "registry", "instructions", "usage", "upgrade", "version", "completion", "help":
 		return true
 	default:
 		return false

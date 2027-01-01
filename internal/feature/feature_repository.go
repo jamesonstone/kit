@@ -126,6 +126,12 @@ func Resolve(specsDir string, ref string) (*Feature, error) {
 
 // Create creates a new feature directory with the given slug.
 func Create(cfg *config.Config, projectRoot, specsDir string, slug string) (*Feature, error) {
+	return createWithNumber(cfg, specsDir, slug, func() (int, error) {
+		return NextNumber(projectRoot, specsDir)
+	})
+}
+
+func createWithNumber(cfg *config.Config, specsDir, slug string, nextNumber func() (int, error)) (*Feature, error) {
 	// validate slug
 	if err := ValidateSlug(slug); err != nil {
 		return nil, err
@@ -138,7 +144,7 @@ func Create(cfg *config.Config, projectRoot, specsDir string, slug string) (*Fea
 	}
 
 	// get next number
-	num, err := NextNumber(projectRoot, specsDir)
+	num, err := nextNumber()
 	if err != nil {
 		return nil, err
 	}
@@ -164,6 +170,26 @@ func Create(cfg *config.Config, projectRoot, specsDir string, slug string) (*Fea
 
 // EnsureExists ensures a feature exists, creating it if necessary.
 func EnsureExists(cfg *config.Config, projectRoot, specsDir string, ref string) (*Feature, bool, error) {
+	return ensureFeature(specsDir, ref, func(slug string) (*Feature, error) {
+		return Create(cfg, projectRoot, specsDir, slug)
+	})
+}
+
+// EnsureExistsWithSequence uses an explicit persistence location for the
+// project's shared feature numbers, independent of the Git checkout.
+func EnsureExistsWithSequence(cfg *config.Config, specsDir, ref, sequenceDir string) (*Feature, bool, error) {
+	return ensureFeature(specsDir, ref, func(slug string) (*Feature, error) {
+		return createWithNumber(cfg, specsDir, slug, func() (int, error) {
+			features, err := ListFeatures(specsDir)
+			if err != nil {
+				return 0, err
+			}
+			return reserveFeatureNumberIn(sequenceDir, highestFeatureNumber(features))
+		})
+	})
+}
+
+func ensureFeature(specsDir, ref string, create func(string) (*Feature, error)) (*Feature, bool, error) {
 	// try to resolve existing
 	feat, err := Resolve(specsDir, ref)
 	if err == nil {
@@ -176,7 +202,7 @@ func EnsureExists(cfg *config.Config, projectRoot, specsDir string, ref string) 
 		return nil, false, err
 	}
 
-	feat, err = Create(cfg, projectRoot, specsDir, slug)
+	feat, err = create(slug)
 	if err != nil {
 		return nil, false, err
 	}

@@ -10,8 +10,6 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
-
-	"github.com/jamesonstone/kit/v3/internal/config"
 )
 
 const healthStateUnhealthy = "unhealthy"
@@ -65,11 +63,12 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 		return fmt.Errorf("--diff cannot be combined with --json")
 	}
 
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
-	cfg, err := config.Load(projectRoot)
+	projectRoot := project.artifactRoot
+	cfg, err := project.load()
 	if err != nil {
 		return err
 	}
@@ -81,7 +80,7 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 
 	ctx, cancel := context.WithTimeout(cmd.Context(), statusKitManagedRefreshTimeout)
 	defer cancel()
-	plan, err := buildInitRefreshPlan(ctx, projectRoot, initRefreshOptions{dryRun: true, outputOnly: true})
+	plan, err := buildInitRefreshPlan(ctx, projectRoot, initRefreshOptions{dryRun: true, outputOnly: true, profile: project.profile != nil})
 	if err != nil {
 		var registryErr *initRefreshRegistryError
 		if errors.As(err, &registryErr) || errors.Is(err, context.DeadlineExceeded) {
@@ -97,7 +96,12 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 		return err
 	}
 	plan.stats = recountInitRefreshStats(plan.changes)
-	actionable := actionableRefreshChanges(projectRoot, plan.changes)
+	var actionable []initRefreshFileChange
+	if project.profile != nil {
+		actionable = profileRefreshChanges(plan.changes)
+	} else {
+		actionable = actionableRefreshChanges(projectRoot, plan.changes)
+	}
 	var pending initRefreshStats
 	for _, change := range actionable {
 		pending.recordFileChange(change)
@@ -109,7 +113,11 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 		Removed: pending.removed,
 		Skipped: plan.stats.skipped,
 	}
-	report.Files = managedFileDeliverySnapshotFromInitRefresh(projectRoot, actionable)
+	if project.profile != nil {
+		report.Files = profileRefreshSnapshot(actionable)
+	} else {
+		report.Files = managedFileDeliverySnapshotFromInitRefresh(projectRoot, actionable)
+	}
 	report.Notes = append(report.Notes, plan.notes...)
 	for _, change := range actionable {
 		if change.relativePath == autoAssignWorkflowPath &&
@@ -127,7 +135,7 @@ func runHealth(cmd *cobra.Command, _ []string) error {
 	}
 
 	var checkOutput bytes.Buffer
-	checkErr := checkProjectContractTo(&checkOutput, projectRoot, cfg)
+	checkErr := checkProjectContractForRoots(&checkOutput, projectRoot, project.sourceRoot, cfg, project.profile != nil)
 	if checkErr == nil {
 		report.ProjectCheck = "passed"
 	} else {

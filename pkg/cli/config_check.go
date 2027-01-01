@@ -61,16 +61,25 @@ func init() {
 }
 
 func runConfigCheck(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
+	}
+	projectRoot := project.artifactRoot
+	interactive := !configCheckJSON && commandHasInteractiveTerminal(cmd)
+	if interactive && project.profile != nil {
+		release, err := lockProfileArtifactMutation(cmd.Context(), project.profile)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 	cfg, inspection, err := config.LoadWithInspection(projectRoot)
 	if err != nil {
 		return err
 	}
 
-	if !configCheckJSON && commandHasInteractiveTerminal(cmd) && inspection.SchemaState != config.SchemaStateNewer {
+	if interactive && inspection.SchemaState != config.SchemaStateNewer {
 		changed, err := remediateProjectConfig(projectRoot, cfg, inspection, configRemediationOptions{
 			Interactive: true,
 			Input:       cmd.InOrStdin(),
@@ -87,6 +96,12 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if project.profile != nil && inspection.SchemaState != config.SchemaStateNewer && !inspection.HasErrors() {
+		cfg, err = project.load()
+		if err != nil {
+			return err
+		}
+	}
 	inspection.Findings = append(inspection.Findings, config.GlobalConfigLocationWarnings()...)
 	report := buildConfigCheckReport(cfg, inspection)
 	if configCheckJSON {

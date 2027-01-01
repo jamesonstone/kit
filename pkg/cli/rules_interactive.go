@@ -8,15 +8,15 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/document"
 )
 
 func runRulesView(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
+	projectRoot := project.artifactRoot
 	slug := strings.TrimSpace(args[0])
 	if err := validateRulesetSlug(slug); err != nil {
 		return err

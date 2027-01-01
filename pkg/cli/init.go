@@ -44,6 +44,10 @@ Kit cannot list issue templates inherited from an organization .github
 repository. When gh can identify an organization owner, init warns that a
 local template overrides those inherited templates.
 
+--uncommitted enrolls this Git checkout in a local Kit profile. Use --external
+to keep all Kit artifacts outside the checkout. Both modes keep Kit files out
+of commits and use kit profile guidance for agent setup.
+
 --agent-skills enables repository Agent Skills support. Repeat
 --agent-skill-link-root to specify each repository-relative discovery root.
 With no roots specified, Kit creates no discovery links.
@@ -83,6 +87,8 @@ func init() {
 	initCmd.Flags().BoolVar(&initIssueTemplate, "issue-template", false, "opt in to the GitHub issue template and record issues.issue_template: true")
 	initCmd.Flags().BoolVar(&initPlanDryRun, "dry-run", false, "print the file plan and write nothing")
 	initCmd.Flags().BoolVar(&initAllowOverwrite, "force", false, "write planned changes to existing files without confirmation")
+	initCmd.Flags().Bool("uncommitted", false, "opt in to checkout-local Kit storage without committing Kit files")
+	initCmd.Flags().Bool("external", false, "opt in to Kit storage outside the checkout")
 	bindAgentSkillsInitFlags(initCmd)
 	bindIssueProviderFlags(initCmd)
 	bindMintPipelineSelection(initCmd, &initMintSelection)

@@ -90,3 +90,20 @@ func writeAllocatorFeatureDir(t *testing.T, projectRoot, relative string) {
 		t.Fatalf("MkdirAll(%q) error = %v", path, err)
 	}
 }
+
+func TestProfileSequenceIsSharedOutsideTheWorktrees(t *testing.T) {
+	store := t.TempDir()
+	first := t.TempDir()
+	second := t.TempDir()
+	a, created, err := EnsureExistsWithSequence(config.Default(), first, "pilot", store)
+	if err != nil || !created {
+		t.Fatalf("first feature: %v, %t", err, created)
+	}
+	b, created, err := EnsureExistsWithSequence(config.Default(), second, "pilot", store)
+	if err != nil || !created {
+		t.Fatalf("second feature: %v, %t", err, created)
+	}
+	if a.Number != 1 || b.Number != 2 || a.Path == b.Path {
+		t.Fatalf("expected isolated specs with shared numbering, got %+v and %+v", a, b)
+	}
+}
