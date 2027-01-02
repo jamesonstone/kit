@@ -126,7 +126,7 @@ func runReconcile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if profile != nil {
-		return runProfileReconcile(cmd, args, reconcileRefreshFiles)
+		return runProfileReconcile(cmd, profile, args, reconcileRefreshFiles)
 	}
 	projectRoot, err := config.FindProjectRoot()
 	if err != nil {

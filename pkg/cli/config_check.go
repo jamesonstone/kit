@@ -97,10 +97,11 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 	}
 
 	if project.profile != nil && inspection.SchemaState != config.SchemaStateNewer && !inspection.HasErrors() {
-		cfg, err = project.load()
+		findings, err := applyProfileConfig(project.profile, cfg)
 		if err != nil {
 			return err
 		}
+		inspection.Findings = append(inspection.Findings, findings...)
 	}
 	inspection.Findings = append(inspection.Findings, config.GlobalConfigLocationWarnings()...)
 	report := buildConfigCheckReport(cfg, inspection)

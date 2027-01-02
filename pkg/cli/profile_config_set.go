@@ -16,8 +16,13 @@ func runProfileConfigSet(cmd *cobra.Command, profile *projectprofile.Profile) er
 	}
 	dry, _ := cmd.Flags().GetBool("dry-run")
 	changed := !sameProfileIssuePolicy(before, after)
-	if !dry && changed {
-		if err := saveProfileIssuePolicy(profile, before, after); err != nil {
+	if changed {
+		if err := requireLocalProfileIssuePolicy(profile); err != nil {
+			return err
+		}
+	}
+	if changed && !dry {
+		if err := saveProfileIssuePolicy(cmd.Context(), profile, before, after); err != nil {
 			return err
 		}
 	}

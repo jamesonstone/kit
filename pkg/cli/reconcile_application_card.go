@@ -24,7 +24,7 @@ func runApplicationCardReconcile(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	if profile != nil {
-		return runProfileReconcile(cmd, nil, []string{readmePath})
+		return runProfileReconcile(cmd, profile, nil, []string{readmePath})
 	}
 	root, err := config.FindProjectRoot()
 	if err != nil {

@@ -123,27 +123,39 @@ func initializeProfileArtifacts(ctx context.Context, profile *projectprofile.Pro
 	if config.Exists(profile.ArtifactRoot) {
 		return nil
 	}
-	issues, err := loadProfileIssuePolicy(profile)
+	cfg, err := profileBootstrapSeed(profile)
 	if err != nil {
 		return err
 	}
-	cfg := defaultInitConfig()
-	cfg.Issues = issues
-	cfg.GitHub.Repository = profile.Repo
 	plan, err := buildInitRefreshPlan(ctx, profile.ArtifactRoot, initRefreshOptions{seed: cfg, profile: true})
 	if err != nil {
 		return err
 	}
-	// Publish the configuration last so a reader never sees a partially
-	// initialized shared artifact directory as a completed enrollment.
-	for i, change := range plan.changes {
+	return applyInitRefreshFileChangesAtomically(profileBootstrapChanges(plan.changes))
+}
+
+func profileBootstrapSeed(profile *projectprofile.Profile) (*config.Config, error) {
+	issues, err := loadProfileIssuePolicy(profile)
+	if err != nil {
+		return nil, err
+	}
+	cfg := defaultInitConfig()
+	cfg.Issues = issues
+	cfg.GitHub.Repository = profile.Repo
+	return cfg, nil
+}
+
+// Publish the configuration last so a reader never sees partially initialized
+// shared artifacts as a completed enrollment.
+func profileBootstrapChanges(changes []initRefreshFileChange) []initRefreshFileChange {
+	for i, change := range changes {
 		if change.relativePath == config.ConfigFileName {
-			copy(plan.changes[i:], plan.changes[i+1:])
-			plan.changes[len(plan.changes)-1] = change
+			copy(changes[i:], changes[i+1:])
+			changes[len(changes)-1] = change
 			break
 		}
 	}
-	return applyInitRefreshFileChangesAtomically(plan.changes)
+	return changes
 }
 
 func registeredInitMode(cmd *cobra.Command) (projectprofile.Mode, error) {

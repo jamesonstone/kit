@@ -15,20 +15,30 @@ const artifactLockName = ".kit-profile-artifacts.lock"
 // LockArtifacts serializes changes to shared profile artifacts. EnsureStorage
 // must succeed before locking. Keep the lock file so concurrent processes
 // always lock the same entry. The OS releases the lock when the process exits.
-func (p *Profile) LockArtifacts(ctx context.Context) (release func(), err error) {
+func (p *Profile) LockArtifacts(ctx context.Context) (func(), error) {
+	base := p.configBase
+	if p.Mode == CheckoutLocal {
+		base = p.primary
+	}
+	return lockProfileFile(ctx, base, p.ArtifactRoot, artifactLockName)
+}
+
+// LockIssuePolicy serializes policy changes across all enrollments of the
+// same repository, including checkout-local profiles with separate artifacts.
+func (p *Profile) LockIssuePolicy(ctx context.Context) (func(), error) {
+	return lockProfileFile(ctx, p.configBase, p.ProjectDir, ".kit-profile-issue-policy.lock")
+}
+
+func lockProfileFile(ctx context.Context, base, path, name string) (release func(), err error) {
 	defer func() {
 		if err != nil {
-			err = fmt.Errorf("lock Kit profile artifacts at %s: %w", p.ArtifactRoot, err)
+			err = fmt.Errorf("lock Kit profile at %s: %w", filepath.Join(path, name), err)
 		}
 	}()
 	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
-	base := p.configBase
-	if p.Mode == CheckoutLocal {
-		base = p.primary
-	}
-	rel, err := filepath.Rel(base, p.ArtifactRoot)
+	rel, err := filepath.Rel(base, path)
 	if err != nil {
 		return nil, err
 	}
@@ -38,9 +48,9 @@ func (p *Profile) LockArtifacts(ctx context.Context) (release func(), err error)
 	}
 	defer func() { _ = dir.Close() }()
 
-	file, err := dir.OpenFile(artifactLockName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
+	file, err := dir.OpenFile(name, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
 	if errors.Is(err, fs.ErrExist) {
-		file, err = openRegular(dir, artifactLockName, os.O_RDWR)
+		file, err = openRegular(dir, name, os.O_RDWR)
 	}
 	if err != nil {
 		return nil, err
@@ -57,7 +67,7 @@ func (p *Profile) LockArtifacts(ctx context.Context) (release func(), err error)
 	if err != nil {
 		return nil, err
 	}
-	observed, err := dir.Lstat(artifactLockName)
+	observed, err := dir.Lstat(name)
 	if err != nil || !os.SameFile(opened, observed) {
 		return nil, errors.New("lock file changed during acquisition")
 	}

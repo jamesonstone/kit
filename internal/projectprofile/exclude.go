@@ -71,6 +71,13 @@ func appendExclude(dir *os.Root) error {
 	if err := scanner.Err(); err != nil {
 		return err
 	}
+	links, err := excludeLinkCount(file)
+	if err != nil {
+		return fmt.Errorf("verify Git exclude file links: %w", err)
+	}
+	if links != 1 {
+		return errors.New("exclude file must have exactly one hard link")
+	}
 	_, err = io.WriteString(file, "\n"+excludePattern+"\n")
 	return err
 }

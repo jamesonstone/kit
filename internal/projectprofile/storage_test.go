@@ -136,3 +136,56 @@ func TestCheckoutLocalRejectsTrackedPrimaryStorageFromLinkedWorktree(t *testing.
 		t.Fatalf("primary file changed: %s, %v", data, err)
 	}
 }
+
+func TestExternalStorageRejectsWorktreeOverlap(t *testing.T) {
+	for _, name := range []string{"artifact root", "working root"} {
+		t.Run(name, func(t *testing.T) {
+			root := testCheckout(t, "example/project")
+			profile, err := enroll(root, External, testGitHub)
+			if err != nil {
+				t.Fatal(err)
+			}
+			worktree := profile.ArtifactRoot
+			if name == "working root" {
+				worktree = filepath.Join(profile.WorkingRoot, "nested")
+			}
+			gitTest(t, root, "worktree", "add", "-b", "overlap", worktree)
+			if err := profile.EnsureStorage(); err == nil {
+				t.Fatal("accepted a worktree inside external storage")
+			}
+			if _, err := resolve(root, unexpectedVerification(t)); err == nil {
+				t.Fatal("resolved a profile whose storage overlaps a worktree")
+			}
+		})
+	}
+}
+
+func TestEnrollmentRejectsHardLinkedExclude(t *testing.T) {
+	root := testCheckout(t, "example/project")
+	readme := filepath.Join(root, "README.md")
+	const content = "Existing project guidance.\n"
+	if err := os.WriteFile(readme, []byte(content), 0600); err != nil {
+		t.Fatal(err)
+	}
+	gitTest(t, root, "add", "--", "README.md")
+	gitTest(t, root, "commit", "-m", "Tracked project fixture")
+	checkout, err := inspectCheckout(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	exclude := filepath.Join(checkout.common, "info", "exclude")
+	if err := os.Remove(exclude); err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if err := os.Link(readme, exclude); err != nil {
+		t.Skipf("hard link unavailable: %v", err)
+	}
+	if _, err := enroll(root, CheckoutLocal, testGitHub); err == nil {
+		t.Fatal("appended an exclusion to a hard-linked file")
+	}
+	after, err := os.ReadFile(readme)
+	if err != nil || string(after) != content {
+		t.Fatalf("tracked README changed: %q, %v", after, err)
+	}
+	assertMissing(t, filepath.Join(root, localRoot))
+}

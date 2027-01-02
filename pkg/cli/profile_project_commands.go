@@ -55,16 +55,5 @@ func (p commandProject) load() (*config.Config, error) {
 	if p.profile == nil {
 		return config.Load(p.artifactRoot)
 	}
-	cfg, err := loadOptInConfig(p.profile)
-	if err != nil {
-		return nil, err
-	}
-	source, err := sourceProfileConfig(p.profile)
-	if err != nil {
-		return nil, err
-	}
-	if source != nil && source.Health != nil && source.Health.Managed != nil {
-		cfg.Health = source.Health
-	}
-	return cfg, nil
+	return loadOptInConfig(p.profile)
 }
