@@ -50,6 +50,7 @@ type configCheckAWS struct {
 
 type configRemediationOptions struct {
 	Interactive bool
+	SkipAWS     bool
 	Input       io.Reader
 	Output      io.Writer
 }
@@ -80,11 +81,7 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 	}
 
 	if interactive && inspection.SchemaState != config.SchemaStateNewer {
-		changed, err := remediateProjectConfig(projectRoot, cfg, inspection, configRemediationOptions{
-			Interactive: true,
-			Input:       cmd.InOrStdin(),
-			Output:      cmd.OutOrStdout(),
-		})
+		changed, err := remediateCommandProjectConfig(cmd, project, cfg, inspection)
 		if err != nil {
 			return err
 		}
@@ -116,6 +113,18 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 		return newCLIExitError(errors.New("configuration validation failed"), 1, true)
 	}
 	return nil
+}
+
+func remediateCommandProjectConfig(cmd *cobra.Command, project commandProject, cfg *config.Config, inspection config.Inspection) (bool, error) {
+	opts := configRemediationOptions{Interactive: true, Input: cmd.InOrStdin(), Output: cmd.OutOrStdout()}
+	if project.profile != nil {
+		source, err := sourceProfileConfig(project.profile)
+		if err != nil {
+			return false, err
+		}
+		opts.SkipAWS = source != nil && source.AWS != nil
+	}
+	return remediateProjectConfig(project.artifactRoot, cfg, inspection, opts)
 }
 
 func buildConfigCheckReport(cfg *config.Config, inspection config.Inspection) configCheckReport {

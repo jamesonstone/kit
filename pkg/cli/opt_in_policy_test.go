@@ -191,3 +191,31 @@ func TestProfileEnrollmentDetectsDefaultBranchCardAutomation(t *testing.T) {
 		t.Fatalf("expected default-branch automation at %s, got %v", path, err)
 	}
 }
+
+func TestProfileConfigRemediationPreservesSourceAWSOwnership(t *testing.T) {
+	profile := newCommandProfileFixture(t, projectprofile.External)
+	writeFile(t, filepath.Join(profile.SourceRoot, config.ConfigFileName),
+		"schema_version: 2\naws:\n  profile: source\n  account_id: '123456789012'\n  region: us-east-1\n")
+	writeFile(t, filepath.Join(profile.ArtifactRoot, config.ConfigFileName), "schema_version: 1\n")
+	cfg, inspection, err := config.LoadWithInspection(profile.ArtifactRoot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	stubAWSContext(t, "local\n", "")
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetOut(&out)
+	cmd.SetIn(strings.NewReader("\n"))
+	project := commandProject{artifactRoot: profile.ArtifactRoot, sourceRoot: profile.SourceRoot, profile: profile}
+	changed, err := remediateCommandProjectConfig(cmd, project, cfg, inspection)
+	if err != nil || !changed {
+		t.Fatalf("artifact schema remediation = %v, %v", changed, err)
+	}
+	if strings.Contains(out.String(), "AWS") || !strings.Contains(out.String(), "Updated .kit.yaml") {
+		t.Fatalf("expected schema repair alone, got %s", out.String())
+	}
+	cfg, _, err = config.LoadWithInspection(profile.ArtifactRoot)
+	if err != nil || cfg.AWS != nil || cfg.SchemaVersion != config.CurrentSchemaVersion {
+		t.Fatalf("artifact config after schema repair = %+v, %v", cfg, err)
+	}
+}
