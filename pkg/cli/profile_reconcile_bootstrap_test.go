@@ -18,16 +18,17 @@ func TestProfileReconcilePlansMissingConfigurationBeforeWriting(t *testing.T) {
 	resetReconcileFlags(t)
 	profileConfig := filepath.Join(profile.ArtifactRoot, config.ConfigFileName)
 	rule := filepath.Join(profile.ArtifactRoot, filepath.FromSlash(rulesetTarget("profile-test")))
-	for _, path := range []string{profileConfig, rule} {
+	lock := filepath.Join(profile.ArtifactRoot, ".kit-profile-artifacts.lock")
+	for _, path := range []string{profileConfig, rule, lock} {
 		if err := os.Remove(path); err != nil {
 			t.Fatal(err)
 		}
 	}
 	assertAbsent := func() {
 		t.Helper()
-		for _, path := range []string{profileConfig, rule} {
+		for _, path := range []string{profileConfig, rule, lock} {
 			if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
-				t.Fatalf("reconcile wrote before approval of its plan: %s, %v", path, err)
+				t.Fatalf("reconcile wrote before printing its plan: %s, %v", path, err)
 			}
 		}
 	}

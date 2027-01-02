@@ -137,17 +137,24 @@ func TestCheckoutLocalRejectsTrackedPrimaryStorageFromLinkedWorktree(t *testing.
 	}
 }
 
-func TestExternalStorageRejectsWorktreeOverlap(t *testing.T) {
-	for _, name := range []string{"artifact root", "working root"} {
+func TestProjectStorageRejectsWorktreeOverlap(t *testing.T) {
+	for _, name := range []string{"artifact root", "working root", "archive in checkout-local mode"} {
 		t.Run(name, func(t *testing.T) {
 			root := testCheckout(t, "example/project")
-			profile, err := enroll(root, External, testGitHub)
+			mode := External
+			if name == "archive in checkout-local mode" {
+				mode = CheckoutLocal
+			}
+			profile, err := enroll(root, mode, testGitHub)
 			if err != nil {
 				t.Fatal(err)
 			}
 			worktree := profile.ArtifactRoot
 			if name == "working root" {
 				worktree = filepath.Join(profile.WorkingRoot, "nested")
+			}
+			if mode == CheckoutLocal {
+				worktree = filepath.Join(profile.ProjectDir, "spec-archive")
 			}
 			gitTest(t, root, "worktree", "add", "-b", "overlap", worktree)
 			if err := profile.EnsureStorage(); err == nil {

@@ -40,7 +40,7 @@ func (p *Profile) verifyProjectLocation() error {
 			withinPath(tree.path, p.ProjectDir) || withinPath(tree.path, bindings) {
 			return fmt.Errorf("configuration and archive storage must be outside Git worktree %s", tree.path)
 		}
-		if p.Mode == External && (withinPath(p.ArtifactRoot, tree.path) || withinPath(p.WorkingRoot, tree.path)) {
+		if withinPath(p.ProjectDir, tree.path) || withinPath(bindings, tree.path) {
 			return fmt.Errorf("external Kit storage overlaps Git worktree %s", tree.path)
 		}
 	}

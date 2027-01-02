@@ -3,6 +3,7 @@ package cli
 import (
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/feature"
@@ -66,30 +67,6 @@ func reconcileProfileArtifacts(cmd *cobra.Command, profile *projectprofile.Profi
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	if !reconcileDryRun {
-		// A missing configuration needs a bootstrap. Validate any requested
-		// targets before creating directories or taking the shared lock.
-		if !config.Exists(profile.ArtifactRoot) && len(files) > 0 {
-			seed, err := profileBootstrapSeed(profile)
-			if err != nil {
-				return err
-			}
-			if _, err := buildInitRefreshPlan(ctx, profile.ArtifactRoot, initRefreshOptions{
-				profile: true, dryRun: true, files: files, seed: seed,
-			}); err != nil {
-				return err
-			}
-		}
-		if err := profile.EnsureStorage(); err != nil {
-			return err
-		}
-		release, err := lockProfileArtifactMutation(ctx, profile)
-		if err != nil {
-			return err
-		}
-		defer release()
-	}
-
 	plan, err := planProfileReconcile(ctx, profile, files)
 	if err != nil {
 		return err
@@ -112,7 +89,23 @@ func reconcileProfileArtifacts(cmd *cobra.Command, profile *projectprofile.Profi
 		}
 		return err
 	}
-	return applyInitRefreshFileChangesAtomically(plan.changes)
+	if err := profile.EnsureStorage(); err != nil {
+		return err
+	}
+	release, err := lockProfileArtifactMutation(ctx, profile)
+	if err != nil {
+		return err
+	}
+	defer release()
+	// Verify that the plan still matches the shared artifacts before writing.
+	current, err := planProfileReconcile(ctx, profile, files)
+	if err != nil {
+		return err
+	}
+	if !slices.Equal(profileRefreshSnapshot(plan.changes), profileRefreshSnapshot(current.changes)) {
+		return fmt.Errorf("profile changed after planning; rerun kit reconcile")
+	}
+	return applyInitRefreshFileChangesAtomically(current.changes)
 }
 
 func planProfileReconcile(ctx context.Context, profile *projectprofile.Profile, files []string) (*initRefreshPlan, error) {
@@ -124,7 +117,7 @@ func planProfileReconcile(ctx context.Context, profile *projectprofile.Profile, 
 	if err != nil {
 		return nil, err
 	}
-	if reconcileDryRun && len(files) > 0 {
+	if len(files) > 0 {
 		targetOpts := opts
 		targetOpts.seed = seed
 		if _, err := buildInitRefreshPlan(ctx, profile.ArtifactRoot, targetOpts); err != nil {
