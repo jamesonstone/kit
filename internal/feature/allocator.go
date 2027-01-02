@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,7 +33,10 @@ func reserveNextFeatureNumber(projectRoot string, localMax int) (int, error) {
 		return localMax + 1, nil
 	}
 
-	allocatorDir := filepath.Join(commonDir, allocatorDirName)
+	return reserveFeatureNumberIn(filepath.Join(commonDir, allocatorDirName), localMax)
+}
+
+func reserveFeatureNumberIn(allocatorDir string, localMax int) (int, error) {
 	if err := os.MkdirAll(allocatorDir, 0755); err != nil {
 		return 0, fmt.Errorf("failed to prepare shared feature allocator: %w", err)
 	}
@@ -137,11 +141,27 @@ func removeStaleAllocatorLock(lockPath string) error {
 func readAllocatorState(path string) (featureSequenceState, error) {
 	var state featureSequenceState
 
-	data, err := os.ReadFile(path)
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return state, nil
+	}
 	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return state, nil
-		}
+		return state, fmt.Errorf("failed to inspect shared feature allocator state: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return state, errors.New("shared feature allocator state must be a regular file")
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return state, fmt.Errorf("failed to open shared feature allocator state: %w", err)
+	}
+	defer func() { _ = file.Close() }()
+	opened, err := file.Stat()
+	if err != nil || !os.SameFile(info, opened) {
+		return state, errors.New("shared feature allocator state changed while opening")
+	}
+	data, err := io.ReadAll(file)
+	if err != nil {
 		return state, fmt.Errorf("failed to read shared feature allocator state: %w", err)
 	}
 
@@ -158,15 +178,17 @@ func writeAllocatorState(path string, state featureSequenceState) error {
 		return fmt.Errorf("failed to encode shared feature allocator state: %w", err)
 	}
 
-	tempPath := path + ".tmp"
-	if err := os.WriteFile(tempPath, data, 0644); err != nil {
+	temp, err := os.CreateTemp(filepath.Dir(path), ".kit-feature-sequence-*")
+	if err != nil {
+		return fmt.Errorf("failed to create temporary feature allocator state: %w", err)
+	}
+	defer func() { _ = os.Remove(temp.Name()) }()
+	_, err = temp.Write(data)
+	if err := errors.Join(err, temp.Close()); err != nil {
 		return fmt.Errorf("failed to write shared feature allocator state: %w", err)
 	}
-
-	if err := os.Rename(tempPath, path); err != nil {
-		_ = os.Remove(tempPath)
+	if err := os.Rename(temp.Name(), path); err != nil {
 		return fmt.Errorf("failed to finalize shared feature allocator state: %w", err)
 	}
-
 	return nil
 }

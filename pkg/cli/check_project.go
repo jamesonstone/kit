@@ -10,11 +10,15 @@ import (
 )
 
 func checkProjectContractTo(out io.Writer, projectRoot string, cfg *config.Config) error {
+	return checkProjectContractForRoots(out, projectRoot, projectRoot, cfg, false)
+}
+
+func checkProjectContractForRoots(out io.Writer, projectRoot, sourceRoot string, cfg *config.Config, profile bool) error {
 	if _, err := fmt.Fprintln(out, "🔎 Checking project contract..."); err != nil {
 		return err
 	}
 
-	report, err := buildReconcileReport(projectRoot, cfg, nil)
+	report, err := buildReconcileReportForRoots(projectRoot, sourceRoot, cfg, nil, profile)
 	if err != nil {
 		return err
 	}
@@ -25,6 +29,10 @@ func checkProjectContractTo(out io.Writer, projectRoot string, cfg *config.Confi
 		return nil
 	}
 
+	pathLabel := relativeCheckPath
+	if profile {
+		pathLabel = relativeFindingPath
+	}
 	var errors []reconcileFinding
 	var warnings []reconcileFinding
 	var blockingWarnings []reconcileFinding
@@ -44,7 +52,7 @@ func checkProjectContractTo(out io.Writer, projectRoot string, cfg *config.Confi
 			return err
 		}
 		for _, finding := range warnings {
-			if _, err := fmt.Fprintf(out, "  - [%s] %s\n", relativeCheckPath(projectRoot, finding.FilePath), finding.Issue); err != nil {
+			if _, err := fmt.Fprintf(out, "  - [%s] %s\n", pathLabel(projectRoot, finding.FilePath), finding.Issue); err != nil {
 				return err
 			}
 		}
@@ -54,7 +62,7 @@ func checkProjectContractTo(out io.Writer, projectRoot string, cfg *config.Confi
 			return err
 		}
 		for _, finding := range errors {
-			if _, err := fmt.Fprintf(out, "  - [%s] %s\n", relativeCheckPath(projectRoot, finding.FilePath), finding.Issue); err != nil {
+			if _, err := fmt.Fprintf(out, "  - [%s] %s\n", pathLabel(projectRoot, finding.FilePath), finding.Issue); err != nil {
 				return err
 			}
 		}

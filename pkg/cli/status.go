@@ -57,16 +57,17 @@ func runStatus(cmd *cobra.Command, args []string) error {
 	allOutput, _ := cmd.Flags().GetBool("all")
 	version := currentVersion()
 
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
 
-	cfg, err := config.Load(projectRoot)
+	projectRoot := project.artifactRoot
+	cfg, err := project.load()
 	if err != nil {
 		return err
 	}
-	kitManaged, err := buildStatusKitManagedSummary(projectRoot, cfg)
+	kitManaged, err := buildStatusKitManagedSummaryForProject(projectRoot, cfg, project.profile != nil)
 	if err != nil {
 		return err
 	}

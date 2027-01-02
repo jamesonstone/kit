@@ -49,6 +49,10 @@ func (r *reconcileReport) cleanResult() string {
 }
 
 func buildReconcileReport(projectRoot string, cfg *config.Config, feat *feature.Feature) (*reconcileReport, error) {
+	return buildReconcileReportForRoots(projectRoot, projectRoot, cfg, feat, false)
+}
+
+func buildReconcileReportForRoots(projectRoot, sourceRoot string, cfg *config.Config, feat *feature.Feature, profile bool) (*reconcileReport, error) {
 	report := &reconcileReport{
 		ProjectRoot: projectRoot,
 		Feature:     feat,
@@ -66,13 +70,22 @@ func buildReconcileReport(projectRoot string, cfg *config.Config, feat *feature.
 	}
 
 	if feat == nil {
-		sourceAudit := inspectSourceFileSizes(projectRoot, cfg.SourceFileLineLimit)
+		sourceAudit := inspectSourceFileSizes(sourceRoot, cfg.SourceFileLineLimit)
 		report.SourceFileAudit = &sourceAudit.Summary
 		report.Findings = append(report.Findings, sourceAudit.Findings...)
 		report.Findings = append(report.Findings, auditDuplicateFeatureNumbers(cfg.SpecsPath(projectRoot), projectRoot, features)...)
-		report.Findings = append(report.Findings, auditInitScaffoldArtifacts(projectRoot)...)
+		if profile {
+			report.Findings = append(report.Findings, auditProfileScaffold(projectRoot)...)
+			sourceSkills, err := auditTrackedSourceAgentSkills(sourceRoot)
+			if err != nil {
+				return nil, err
+			}
+			report.Findings = append(report.Findings, sourceSkills...)
+		} else {
+			report.Findings = append(report.Findings, auditInitScaffoldArtifacts(projectRoot)...)
+		}
 		report.Findings = append(report.Findings, auditApplicationCard(projectRoot)...)
-		report.Findings = append(report.Findings, auditCIWorkflows(projectRoot)...)
+		report.Findings = append(report.Findings, auditCIWorkflows(sourceRoot)...)
 		if cfg.AgentSkills.IsEnabled() {
 			report.Findings = append(report.Findings, auditAgentSkills(projectRoot)...)
 		}

@@ -9,7 +9,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/document"
 	"github.com/jamesonstone/kit/v3/internal/templates"
 )
@@ -133,10 +132,11 @@ func init() {
 }
 
 func runRulesAdd(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(true)
 	if err != nil {
 		return err
 	}
+	projectRoot := project.artifactRoot
 
 	readPolicyDefault, policyExplicit, err := selectedRulesetReadPolicy()
 	if err != nil {
@@ -148,9 +148,9 @@ func runRulesAdd(cmd *cobra.Command, args []string) error {
 
 	if len(args) == 0 {
 		if !rulesAddCustom && !rulesAddCopy && !rulesAddOutputOnly && !rulesAddUseVim && rulesAddEditor == "" && !rulesAddInline && !policyExplicit {
-			return runRulesAddRegistrySelector(cmd, projectRoot)
+			return runRulesAddRegistrySelector(cmd, project)
 		}
-		return runRulesAddInteractive(cmd, projectRoot, readPolicyDefault, policyExplicit)
+		return runRulesAddInteractive(cmd, project, readPolicyDefault, policyExplicit)
 	}
 
 	if rulesAddCustom {
@@ -164,6 +164,12 @@ func runRulesAdd(cmd *cobra.Command, args []string) error {
 	if err := validateRulesetSlug(slug); err != nil {
 		return err
 	}
+
+	release, err := lockProfileArtifactMutation(cmd.Context(), project.profile)
+	if err != nil {
+		return err
+	}
+	defer release()
 
 	if installed, err := installShippedRuleset(cmd, projectRoot, slug); err != nil || installed {
 		return err
@@ -184,14 +190,20 @@ func runRulesAdd(cmd *cobra.Command, args []string) error {
 	return err
 }
 
-func runRulesAddInteractive(cmd *cobra.Command, projectRoot, readPolicyDefault string, policyExplicit bool) error {
+func runRulesAddInteractive(cmd *cobra.Command, project commandProject, readPolicyDefault string, policyExplicit bool) error {
+	projectRoot := project.artifactRoot
 	inputCfg := newFreeTextInputConfig(rulesAddUseVim, rulesAddEditor, rulesAddInline, true)
 	input, err := promptRulesetAddInputs(projectRoot, inputCfg, readPolicyDefault, policyExplicit)
 	if err != nil {
 		return err
 	}
 
+	release, err := lockProfileArtifactMutation(cmd.Context(), project.profile)
+	if err != nil {
+		return err
+	}
 	path, err := createRuleset(projectRoot, input)
+	release()
 	if err != nil {
 		return err
 	}
@@ -229,10 +241,11 @@ func createRuleset(projectRoot string, input rulesetAddInput) (string, error) {
 }
 
 func runRulesList(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
+	projectRoot := project.artifactRoot
 	rulesets, err := listRulesets(projectRoot)
 	if err != nil {
 		return err
@@ -241,7 +254,7 @@ func runRulesList(cmd *cobra.Command, args []string) error {
 		_, err := fmt.Fprintln(cmd.OutOrStdout(), "No rulesets found.")
 		return err
 	}
-	cfg, err := config.Load(projectRoot)
+	cfg, err := project.load()
 	if err != nil {
 		return fmt.Errorf("failed to load config: %w", err)
 	}

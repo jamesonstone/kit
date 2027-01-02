@@ -23,6 +23,7 @@ type Entry struct {
 type Report struct {
 	SchemaVersion int               `json:"schema_version"`
 	ProjectRoot   string            `json:"project_root"`
+	SourceRoot    string            `json:"source_root,omitempty"`
 	Config        config.Inspection `json:"config"`
 	Entries       []Entry           `json:"entries"`
 	Errors        []string          `json:"errors"`

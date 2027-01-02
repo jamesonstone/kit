@@ -50,6 +50,7 @@ type configCheckAWS struct {
 
 type configRemediationOptions struct {
 	Interactive bool
+	SkipAWS     bool
 	Input       io.Reader
 	Output      io.Writer
 }
@@ -61,21 +62,26 @@ func init() {
 }
 
 func runConfigCheck(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
+	}
+	projectRoot := project.artifactRoot
+	interactive := !configCheckJSON && commandHasInteractiveTerminal(cmd)
+	if interactive && project.profile != nil {
+		release, err := lockProfileArtifactMutation(cmd.Context(), project.profile)
+		if err != nil {
+			return err
+		}
+		defer release()
 	}
 	cfg, inspection, err := config.LoadWithInspection(projectRoot)
 	if err != nil {
 		return err
 	}
 
-	if !configCheckJSON && commandHasInteractiveTerminal(cmd) && inspection.SchemaState != config.SchemaStateNewer {
-		changed, err := remediateProjectConfig(projectRoot, cfg, inspection, configRemediationOptions{
-			Interactive: true,
-			Input:       cmd.InOrStdin(),
-			Output:      cmd.OutOrStdout(),
-		})
+	if interactive && inspection.SchemaState != config.SchemaStateNewer {
+		changed, err := remediateCommandProjectConfig(cmd, project, cfg, inspection)
 		if err != nil {
 			return err
 		}
@@ -87,6 +93,13 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 		}
 	}
 
+	if project.profile != nil && inspection.SchemaState != config.SchemaStateNewer && !inspection.HasErrors() {
+		findings, err := applyProfileConfig(project.profile, cfg)
+		if err != nil {
+			return err
+		}
+		inspection.Findings = append(inspection.Findings, findings...)
+	}
 	inspection.Findings = append(inspection.Findings, config.GlobalConfigLocationWarnings()...)
 	report := buildConfigCheckReport(cfg, inspection)
 	if configCheckJSON {
@@ -100,6 +113,18 @@ func runConfigCheck(cmd *cobra.Command, args []string) error {
 		return newCLIExitError(errors.New("configuration validation failed"), 1, true)
 	}
 	return nil
+}
+
+func remediateCommandProjectConfig(cmd *cobra.Command, project commandProject, cfg *config.Config, inspection config.Inspection) (bool, error) {
+	opts := configRemediationOptions{Interactive: true, Input: cmd.InOrStdin(), Output: cmd.OutOrStdout()}
+	if project.profile != nil {
+		source, err := sourceProfileConfig(project.profile)
+		if err != nil {
+			return false, err
+		}
+		opts.SkipAWS = source != nil && source.AWS != nil
+	}
+	return remediateProjectConfig(project.artifactRoot, cfg, inspection, opts)
 }
 
 func buildConfigCheckReport(cfg *config.Config, inspection config.Inspection) configCheckReport {

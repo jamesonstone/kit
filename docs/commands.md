@@ -84,13 +84,26 @@ it was built and tested with; nothing is fetched from GitHub. Unmodified
 installed rules update on refresh; locally edited rules are preserved and
 reported unless `--force` is used.
 
+## Kit profiles
+
+See [Kit without committed setup files](configuration.md#kit-without-committed-setup-files)
+for the two storage modes and the archive workflow.
+
+| Command | Why it exists |
+| --- | --- |
+| `kit init --uncommitted` / `kit init --external` | Enrolls this GitHub checkout in checkout-local or external storage. |
+| `kit profile guidance` | Prints the artifact paths to give an agent working in the source checkout. |
+| `kit archive snapshot <pr> [feature]` | Saves the working spec for the exact head of a ready GitHub PR. |
+| `kit archive finalize <pr>` | Archives the matching snapshot after GitHub confirms the merge. |
+| `kit archive read <pr\|merge-commit>` | Prints the archived Markdown by PR number or full merge commit. |
+
 ## Validation And Maintenance
 
 | Command | Why it exists |
 | --- | --- |
-| `kit inspect [--path <directory>] [--json]` | Lists current local rulesets, SOPs, and key project guidance. Starts in the current directory by default and finds the nearest containing Kit project. `--path` selects a project or nested directory without changing cwd. JSON schema version 1 preserves ordered entries, metadata, states, and errors. Invalid entries stay visible and produce a nonzero exit status. Paths outside the project and symlink guidance are rejected. Never repairs configuration, executes instructions, writes files, uses the network, or records telemetry. |
+| `kit inspect [--path <directory>] [--json]` | Lists current local rulesets, SOPs, and key project guidance. Starts in the current directory by default and finds the nearest containing Kit project. `--path` selects a project or nested directory without changing cwd. JSON schema version 1 preserves ordered entries, metadata, states, and errors. Invalid entries stay visible and produce a nonzero exit status. Paths outside the project and symlink guidance are rejected. Never repairs configuration, executes instructions, writes files, uses the network, or records telemetry in repository mode. An enrolled checkout with a changed origin re-verifies project identity. |
 | `kit check [feature]` / `kit check --project` | Validates spec front matter and relationships, duplicate feature numbers, rule documents, the managed contract block, and, when `.kit.yaml` sets `source_file_line_limit`, handwritten source-file length. Exits non-zero on blocking findings. |
-| `kit reconcile` | Migrates a project created by any Kit release to the current structure, then audits project documents. Keeps project and edited content, removes only unmodified retired Kit files that Git can restore, and reports what it kept. Prints the same create/overwrite/skip plan as init. `--issue-template` opts in to the GitHub issue template. An exact shipped copy keeps updating without that flag. From the primary checkout it writes to a `kit-reconcile` linked worktree. `--dry-run --diff` previews; `--force` also replaces edited Kit sections and edited shipped rules. Prints any remaining findings as severity, file, issue, and fix. Kit cannot list issue templates inherited from an organization `.github` repository. When `gh` can identify an organization owner, init and reconcile warn that a local template overrides those inherited templates. |
+| `kit reconcile` | Migrates a project created by any Kit release to the current structure, then audits project documents. Keeps project and edited content, removes only unmodified retired Kit files that Git can restore, and reports what it kept. Prints the same create/overwrite/skip plan as init. `--issue-template` opts in to the GitHub issue template. An exact shipped copy keeps updating without that flag. From the primary checkout in repository mode it writes to a `kit-reconcile` linked worktree. In a Kit profile it updates shared Kit storage. `--dry-run --diff` previews; `--force` also replaces edited Kit sections and edited shipped rules. Prints any remaining findings as severity, file, issue, and fix. Kit cannot list issue templates inherited from an organization `.github` repository. When `gh` can identify an organization owner, init and reconcile warn that a local template overrides those inherited templates. |
 | `kit health` | Read-only diagnosis for people and scheduled automation: reports what `kit reconcile` would change (`--diff` shows it), runs the project check, and exits non-zero only when that check fails. Never writes. |
 | `kit registry status` | Cheap read-only report of whether Kit-managed files and rules match this binary. |
 | `kit status` | Current feature and Kit-managed state. |

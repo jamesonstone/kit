@@ -36,6 +36,8 @@ type Config struct {
 	AWS                        *AWSConfig       `yaml:"aws,omitempty"`
 
 	AgentSkills *AgentSkillsConfig `yaml:"agent_skills,omitempty"`
+
+	workingSpecsRoot string `yaml:"-"`
 }
 
 // UsageConfig controls local, private Kit command usage collection. A missing

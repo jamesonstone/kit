@@ -17,6 +17,7 @@
 | Release workflow contract | `go test ./internal/releaseworkflow` | included in `CI / test` | yes | Guards release scripts, workflows, and the v3 module path |
 | Mint scaffolding | `go test ./pkg/cli -run "Test.*Mint" -count=1` | included in `CI / test` | yes | release selection, renderer inputs, opt-in init/reconcile, preservation, dry-run and link handling |
 | Agent Skills | `go test ./internal/agentskills` and `go test ./internal/config ./pkg/cli -run AgentSkill -count=1` | included in `CI / test` | yes | Hermetic fixtures cover configuration, format, preview, portable links, containment, and preservation. |
+| Local Kit profiles | `go test ./internal/projectprofile ./internal/specarchive ./internal/feature ./pkg/cli -run Profile -count=1` and `go test ./internal/specarchive` | included in `CI / test` | yes | Covers profile resolution, worktree isolation, source-policy checks, and archive behavior. |
 | Project check | `kit check --project` (includes the 300-line source audit and CI workflow hygiene checks) | `CI / project-check` | yes | Also verifies the managed contract block, rule documents, and `.github/workflows/` hygiene |
 
 For an upstream compatibility smoke test, build the Mint CLI from the current

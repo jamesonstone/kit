@@ -41,7 +41,7 @@ func remediateProjectConfig(
 			return false, nil
 		}
 	}
-	if remediationErr == nil && awsAccountIDNeedsQuoting(cfg, inspection) {
+	if !opts.SkipAWS && remediationErr == nil && awsAccountIDNeedsQuoting(cfg, inspection) {
 		ok, err := readDefaultYes(reader, opts.Output, "Quote aws.account_id as a YAML string? [Y/n]: ")
 		if err != nil {
 			remediationErr = err
@@ -55,7 +55,7 @@ func remediateProjectConfig(
 		}
 	}
 
-	if remediationErr == nil && continueRemediation {
+	if !opts.SkipAWS && remediationErr == nil && continueRemediation {
 		awsChanged, err := remediateAWSConfig(reader, opts.Output, cfg)
 		changed = awsChanged || changed
 		persistAWS = awsChanged || persistAWS

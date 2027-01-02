@@ -43,7 +43,7 @@
 
 ### Supported Command Surface
 
-- User-facing paths: `kit guide`, `kit init`, `kit spec`, `kit inspect`, `kit rules add|list|view`, `kit check`, `kit reconcile`, `kit health`, `kit registry status`, `kit status`, `kit config check|set|worktree-env`, `kit aws verify`, `kit usage report|status|refresh|clear|enable|disable`, `kit upgrade`, `kit version`, and `kit completion`.
+- User-facing paths: `kit guide`, `kit init`, `kit profile guidance`, `kit spec`, `kit archive snapshot|finalize|read`, `kit inspect`, `kit rules add|list|view`, `kit check`, `kit reconcile`, `kit health`, `kit registry status`, `kit status`, `kit config check|set|worktree-env`, `kit aws verify`, `kit usage report|status|refresh|clear|enable|disable`, `kit upgrade`, `kit version`, and `kit completion`.
 - A command exists only when it does deterministic work an agent cannot reproduce as safely or cheaply: bootstrap and managed-file convergence, validation, spec allocation, AWS identity verification, local guidance discovery, usage evidence, or a derived command-help guide. Kit adds no prompt wrappers, context routers, parallel or manually duplicated capability catalogs, or orchestration commands. `kit guide` derives command information from the live command tree and authoritative help, not a second capability catalog. `kit inspect` reports current local guidance and does not repair it.
 - Removed command groups are absent, not hidden compatibility aliases.
 
@@ -53,6 +53,7 @@
 - Retired rules stay listed in `pkg/cli/rules_retired.go` so historical references and legacy installs remain recognizable.
 - `kit init` scaffolds the universal contract, the Constitution starter, `DESIGN.md`, `SECURITY.md`, `docs/references/testing.md`, `docs/sops/README.md`, the core rules, and the developer-experience starter files for a project that is not yet a Kit project, preserving existing files. The GitHub issue template is opt-in (`--issue-template` or `issues.issue_template: true`). Reconcile still updates a copy that exactly matches a shipped Kit issue template.
 - Init and reconcile create the SOP guide only when missing and preserve existing guide content even with force. Project SOPs remain outside Kit-managed ownership.
+- Explicit Kit profiles keep harness files outside commits. Checkout-local profiles use a Git-excluded worktree directory. External profiles use the user’s Kit data directory. The profile’s application card lives in the chosen storage. Repository policy and GitHub gates still apply. Archive a working spec under a verified repository identity, PR, and merge commit before removing its only working lane.
 - Agent Skills require repository opt-in. Init and reconcile create a project-owned authoring guide only when missing and add relative links only at explicit discovery roots. Canonical bundles stay under `.agents/skills/`. Project checks validate their format and the host owns discovery and execution. Reconcile preserves occupied destinations and never prunes existing skill links.
 - If a Kit change affects a command or workflow documented in a skill, update that skill in the same pull request. Point the skill to `kit guide` or the relevant canonical repository guidance.
 - `internal/templates/universal_contract.md` is the single source of the agent contract; checked-in entry files must match it.

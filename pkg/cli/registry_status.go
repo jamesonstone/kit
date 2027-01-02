@@ -44,15 +44,16 @@ func init() {
 }
 
 func runRegistryStatus(cmd *cobra.Command, _ []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
-	cfg, err := config.Load(projectRoot)
+	projectRoot := project.artifactRoot
+	cfg, err := project.load()
 	if err != nil {
 		return err
 	}
-	report, err := buildRegistryStatusReport(projectRoot, cfg)
+	report, err := buildRegistryStatusReportForProject(projectRoot, cfg, project.profile != nil)
 	if err != nil {
 		return err
 	}
@@ -64,6 +65,10 @@ func runRegistryStatus(cmd *cobra.Command, _ []string) error {
 }
 
 func buildRegistryStatusReport(projectRoot string, cfg *config.Config) (registryStatusReport, error) {
+	return buildRegistryStatusReportForProject(projectRoot, cfg, false)
+}
+
+func buildRegistryStatusReportForProject(projectRoot string, cfg *config.Config, profile bool) (registryStatusReport, error) {
 	report := registryStatusReport{
 		Managed:      cfg.IsHealthManaged(),
 		RulesVersion: Version,
@@ -73,7 +78,7 @@ func buildRegistryStatusReport(projectRoot string, cfg *config.Config) (registry
 		return report, nil
 	}
 
-	summary, err := buildStatusKitManagedSummary(projectRoot, cfg)
+	summary, err := buildStatusKitManagedSummaryForProject(projectRoot, cfg, profile)
 	if err != nil {
 		return registryStatusReport{}, err
 	}

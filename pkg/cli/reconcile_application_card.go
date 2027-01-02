@@ -19,6 +19,13 @@ func runApplicationCardReconcile(cmd *cobra.Command, args []string) error {
 	if reconcileDiff && !reconcileDryRun {
 		return fmt.Errorf("--diff requires --dry-run")
 	}
+	profile, err := optInProfileForPreview()
+	if err != nil {
+		return err
+	}
+	if profile != nil {
+		return runProfileReconcile(cmd, profile, nil, []string{readmePath})
+	}
 	root, err := config.FindProjectRoot()
 	if err != nil {
 		return err
@@ -69,6 +76,10 @@ func runApplicationCardReconcile(cmd *cobra.Command, args []string) error {
 }
 
 func planApplicationCard(root string) (initRefreshFileChange, error) {
+	return planApplicationCardForName(root, filepath.Base(root))
+}
+
+func planApplicationCardForName(root, name string) (initRefreshFileChange, error) {
 	relativePath, err := readmePathIn(root)
 	if err != nil {
 		return initRefreshFileChange{}, err
@@ -81,7 +92,7 @@ func planApplicationCard(root string) (initRefreshFileChange, error) {
 	result := instructionFileMerged
 	after := string(before)
 	if len(before) == 0 {
-		after = newReadmeStarterForName(filepath.Base(root), "")
+		after = newReadmeStarterForName(name, "")
 	}
 	if errors.Is(err, os.ErrNotExist) {
 		result = instructionFileCreated

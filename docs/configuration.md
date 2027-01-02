@@ -71,6 +71,54 @@ Keep the footer when squashing. Existing GitHub references remain supported.
 Mint reads explicit links offline; bare Linear identifiers cannot resolve a URL.
 Review committed text and link visibility before publication.
 
+## Kit without committed setup files
+
+Use a Kit profile when you want the harness in a GitHub checkout and need to
+keep Kit files out of its commits. Run one of the following from the source
+checkout:
+
+```sh
+kit init --uncommitted
+kit init --external
+```
+
+`--uncommitted` puts shared guidance under the primary checkout’s excluded
+`.kit-local/project/` and working specs under each worktree’s excluded
+`.kit-local/`. `--external` keeps shared guidance and separate working lanes
+in the per-project Kit data directory beside the global configuration. Kit resolves the project by verified GitHub repository
+ID and keeps working specs separate by branch and worktree. Linked worktrees
+of the enrolled clone can find the same project and archive. Enroll an
+independent clone explicitly. Changing a registered clone’s storage mode requires
+a separate migration of its local state. Ordinary `kit init` creates the existing
+repository-backed setup.
+
+Run `kit profile guidance` from the source worktree and give its output to
+your agent at the start of the session. This provisions the worktree’s Kit
+artifacts and prints the canonical entry file and paths to the contextual
+rules, issue policy, application card, and working specs. Use the same source
+checkout to run `kit spec`, `kit inspect`, `kit check --project`, and
+`kit reconcile`. Source policy and required checks still apply. The shared application
+card lives in Kit storage and keeps the same required fields. Enrollment
+reports tracked application-card automation in the index and in the local
+`origin/HEAD` ref, when available. Review any such automation before opting in.
+
+Take a snapshot for the current ready PR head. Refresh the snapshot when the
+working spec or PR head changes. After GitHub confirms the merge, finalize the
+archive before cleaning up the worktree:
+
+```sh
+kit archive snapshot 42 improve-export
+kit archive finalize 42
+kit archive read 42
+kit archive read <full-merge-commit>
+```
+
+A fresh linked worktree on the same machine resolves both archive lookups.
+The profile and its specs are local to this machine. Check that the archive is
+readable before removing a worktree that holds the only working copy. A hosted runner needs its
+own approved source of those inputs. Keep existing hosted checks and use the
+repository’s normal GitHub protections.
+
 ## Agent Skills
 
 Enable this feature in a new project with `kit init --agent-skills`. To add

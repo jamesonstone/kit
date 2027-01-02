@@ -60,22 +60,23 @@ func managedFileDeliverySnapshotFromInitRefresh(
 			continue
 		}
 
-		preCommandState := managedFileAbsentState
-		if change.result != instructionFileCreated {
-			preCommandState = managedFileContentState(change.before)
-		}
-		resultState := managedFileContentState(change.after)
-		if change.result == instructionFileRemoved {
-			resultState = managedFileAbsentState
-		}
-		snapshot = append(snapshot, managedFileDeliverySnapshot{
-			Path:            relativePath,
-			Action:          dryRunActionLabel(change.result),
-			PreCommandState: preCommandState,
-			ResultState:     resultState,
-		})
+		snapshot = append(snapshot, snapshotFileChange(change, relativePath))
 	}
 	return snapshot
+}
+
+func snapshotFileChange(change initRefreshFileChange, relativePath string) managedFileDeliverySnapshot {
+	before, after := managedFileAbsentState, managedFileAbsentState
+	if change.result != instructionFileCreated {
+		before = managedFileContentState(change.before)
+	}
+	if change.result != instructionFileRemoved {
+		after = managedFileContentState(change.after)
+	}
+	return managedFileDeliverySnapshot{
+		Path: relativePath, Action: dryRunActionLabel(change.result),
+		PreCommandState: before, ResultState: after,
+	}
 }
 
 func captureManagedFileDeliveryBaseline(

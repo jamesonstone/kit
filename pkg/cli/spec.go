@@ -10,6 +10,7 @@ import (
 	"github.com/jamesonstone/kit/v3/internal/config"
 	"github.com/jamesonstone/kit/v3/internal/document"
 	"github.com/jamesonstone/kit/v3/internal/feature"
+	"github.com/jamesonstone/kit/v3/internal/projectprofile"
 	"github.com/jamesonstone/kit/v3/internal/templates"
 )
 
@@ -38,11 +39,11 @@ func runNativePlanSpec(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("feature name required: use `kit spec <feature>`")
 	}
 
-	projectRoot, err := config.FindProjectRoot()
+	profile, err := resolveOptInProfile()
 	if err != nil {
-		return fmt.Errorf("kit project not initialized: run `kit init` before `kit spec`: %w", err)
+		return err
 	}
-	cfg, err := config.Load(projectRoot)
+	projectRoot, cfg, err := specProjectConfig(profile)
 	if err != nil {
 		return err
 	}
@@ -51,7 +52,7 @@ func runNativePlanSpec(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	feat, created, err := feature.EnsureExists(cfg, projectRoot, specsDir, args[0])
+	feat, created, err := ensureWorkingSpec(profile, cfg, projectRoot, specsDir, args[0])
 	if err != nil {
 		return err
 	}
@@ -85,6 +86,9 @@ func runNativePlanSpec(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		relativePath = specPath
 	}
+	if profile != nil {
+		relativePath = specPath
+	}
 	if _, err := fmt.Fprintf(out, "Specification %s: %s\n", action, filepath.ToSlash(relativePath)); err != nil {
 		return err
 	}
@@ -93,9 +97,33 @@ func runNativePlanSpec(cmd *cobra.Command, args []string) error {
 			return err
 		}
 	}
-	if _, err := fmt.Fprintf(out, "Next: plan natively and keep material decisions, validation, and outcome current in docs/specs/%s/SPEC.md.\n", feat.DirName); err != nil {
+	specDisplay := "docs/specs/" + feat.DirName + "/SPEC.md"
+	if profile != nil {
+		specDisplay = filepath.ToSlash(specPath)
+	}
+	if _, err := fmt.Fprintf(out, "Next: plan natively and keep material decisions, validation, and outcome current in %s.\n", specDisplay); err != nil {
 		return err
 	}
 	_, err = fmt.Fprintln(out, "Managed guidance: run `kit status` and follow any Kit-managed refresh action before implementation.")
 	return err
+}
+
+func specProjectConfig(profile *projectprofile.Profile) (string, *config.Config, error) {
+	if profile != nil {
+		cfg, err := loadOptInConfig(profile)
+		return profile.ArtifactRoot, cfg, err
+	}
+	root, err := config.FindProjectRoot()
+	if err != nil {
+		return "", nil, fmt.Errorf("kit project not initialized: run `kit init` before `kit spec`: %w", err)
+	}
+	cfg, err := config.Load(root)
+	return root, cfg, err
+}
+
+func ensureWorkingSpec(profile *projectprofile.Profile, cfg *config.Config, projectRoot, specsDir, ref string) (*feature.Feature, bool, error) {
+	if profile != nil {
+		return feature.EnsureExistsWithSequence(cfg, specsDir, ref, profile.ProjectDir)
+	}
+	return feature.EnsureExists(cfg, projectRoot, specsDir, ref)
 }

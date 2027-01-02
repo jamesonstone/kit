@@ -121,6 +121,13 @@ func runReconcile(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("--file and --force apply to whole-project reconcile only")
 	}
 
+	profile, err := optInProfileForPreview()
+	if err != nil {
+		return err
+	}
+	if profile != nil {
+		return runProfileReconcile(cmd, profile, args, reconcileRefreshFiles)
+	}
 	projectRoot, err := config.FindProjectRoot()
 	if err != nil {
 		return err

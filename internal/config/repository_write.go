@@ -32,6 +32,9 @@ func MarshalRepositoryConfig(cfg *Config, before []byte, reset bool) ([]byte, er
 	shape := reflect.TypeFor[Config]()
 	for index := 0; index < shape.NumField(); index++ {
 		key, _, _ := strings.Cut(shape.Field(index).Tag.Get("yaml"), ",")
+		if key == "" || key == "-" {
+			continue
+		}
 		if reset && key != "work_ledger" && key != "agent_skills" {
 			continue
 		}

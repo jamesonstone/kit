@@ -44,11 +44,11 @@ func init() {
 }
 
 func runAWSVerify(cmd *cobra.Command, args []string) error {
-	projectRoot, err := config.FindProjectRoot()
+	project, err := findCommandProject(false)
 	if err != nil {
 		return err
 	}
-	cfg, inspection, err := config.LoadWithInspection(projectRoot)
+	cfg, inspection, err := config.LoadWithInspection(project.artifactRoot)
 	if err != nil {
 		return err
 	}
@@ -58,6 +58,12 @@ func runAWSVerify(cmd *cobra.Command, args []string) error {
 	for _, finding := range inspection.Findings {
 		if finding.Severity == config.FindingError {
 			return fmt.Errorf("invalid .kit.yaml field %s: %s; run `kit config check`", finding.Field, finding.Message)
+		}
+	}
+	if project.profile != nil {
+		cfg, err = project.load()
+		if err != nil {
+			return err
 		}
 	}
 	if cfg.AWS == nil {

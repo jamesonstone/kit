@@ -15,6 +15,18 @@ func runInit(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("failed to get working directory: %w", err)
 	}
+	mode, err := registeredInitMode(cmd)
+	if err != nil {
+		return err
+	}
+	if mode != "" {
+		return runOptInInit(cmd, cwd, mode)
+	}
+	if profile, err := optInProfileForPreview(); err != nil {
+		return err
+	} else if profile != nil {
+		return fmt.Errorf("this checkout already has a %s Kit profile; use kit reconcile or repeat the init storage flag", profile.Mode)
+	}
 	if config.Exists(cwd) {
 		return fmt.Errorf("%s already exists, so this is a Kit project; run `kit reconcile` to bring it to the current structure", config.ConfigFileName)
 	}
